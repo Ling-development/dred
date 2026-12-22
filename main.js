@@ -114,7 +114,7 @@ document.querySelectorAll('.fit').forEach(h => {
     // перерахунок може трапитись посеред появи: шар літер .rise не рахуємо, а плашку, що падає, міряємо без її збільшення
     const lines = [...h.children].filter(s => !s.matches('.rise')), moving = lines.map(s => [s.style.scale, s.style.rotate]);
     lines.forEach(s => { s.style.scale = s.style.rotate = 'none'; });
-    const widest = Math.max(...lines.map(s => { range.selectNodeContents(s); const cs = getComputedStyle(s); return range.getBoundingClientRect().width + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight); }));
+    const widest = Math.max(...lines.map(s => { range.selectNodeContents(s.firstChild); const cs = getComputedStyle(s); return range.getBoundingClientRect().width + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight); }));
     lines.forEach((s, i) => { [s.style.scale, s.style.rotate] = moving[i]; });
     const size = 100 * width / widest;
     h.style.fontSize = Math.max(MIN, Math.min(MAX, size * 0.98)) + 'px';

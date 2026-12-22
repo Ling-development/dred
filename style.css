@@ -145,6 +145,11 @@ section{padding-block:clamp(96px,13vw,180px)}
 /* третій рядок заголовка — жовта плашка-«кнопка» */
 .hero h1 .pill{transform:rotate(-3deg);display:table;transform-origin:50% 50%;margin:.14em auto 0;padding:.12em .45em .14em;border-radius:.22em;background:var(--yellow);color:var(--night)}
 /* плашка пружно гойдається навколо свого центру (bounce), розмах згасає; клас .bounce ставить main.js при наведенні, один раз */
+/* напис прорізаний наскрізь: жовте — контур у svg поруч із текстом, сам текст прозорий. Зміниться текст чи шрифт — контур треба вирізати заново; звичайна плашка — у copy-pill/ */
+.hero h1 .pill{position:relative;background:none;color:transparent}
+.pill svg{position:absolute;inset:0;width:100%;height:100%;fill:var(--yellow);pointer-events:none}
+.pill .phone{display:none}
+@media (max-width:560px){.pill .wide{display:none}.pill .phone{display:block}}
 .hero h1 .pill.bounce{animation:bounce 1s ease-in-out}
 /* кути без var(): Safari ламав анімацію зі змінними в keyframes */
 @keyframes bounce{0%,100%{transform:rotate(-3deg)}12%{transform:rotate(-5deg)}31%{transform:rotate(-1.5deg)}50%{transform:rotate(-3.9deg)}69%{transform:rotate(-2.5deg)}85%{transform:rotate(-3.2deg)}}
