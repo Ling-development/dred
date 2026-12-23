@@ -9,14 +9,19 @@ document.querySelectorAll('details.lang, details.menu').forEach(d => {
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && d.open) { d.open = false; d.querySelector('summary').focus(); } });
   d.querySelectorAll('a[href^="#"]').forEach(a => a.addEventListener('click', () => { d.open = false; }));
 });
-// «Наша школа»: назва зони перемотує стрічку до її першого фото, стрілки — на одне фото
+// «Наша школа»: назва зони перемотує стрічку до її першого фото, стрілки — на одне фото. Стрічка замкнена в кільце
 (() => {
   const tour = document.querySelector('.tour');
   if (!tour) return;
-  const film = tour.querySelector('.tour-film'), figs = [...film.children], tabs = [...tour.querySelectorAll('.tour-tabs button')];
+  const film = tour.querySelector('.tour-film'), own = [...film.children], tabs = [...tour.querySelectorAll('.tour-tabs button')];
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
-  // відстань від лівого краю стрічки до фото: 0 — фото стоїть на своєму місці
-  const dist = f => f.getBoundingClientRect().left - film.getBoundingClientRect().left - parseFloat(getComputedStyle(film).paddingLeft);
+  // по копії всіх фото з обох боків: ліворуч від першого видно останнє, а після останнього знову йде перше
+  const twins = () => own.map(f => { const c = f.cloneNode(true); c.setAttribute('aria-hidden', 'true'); c.firstElementChild.alt = ''; return c; });
+  film.prepend(...twins()); film.append(...twins());
+  const figs = [...film.children];
+  // відстань від середини стрічки до середини фото: 0 — фото стоїть по центру
+  const mid = el => { const r = el.getBoundingClientRect(); return r.left + r.width / 2; };
+  const dist = f => mid(f) - mid(film);
   const nearest = () => figs.reduce((a, b) => Math.abs(dist(b)) < Math.abs(dist(a)) ? b : a);
   // М'який рух: пружина без відскоку. Швидкість зберігається, тож другий клік посеред руху не дає ривка.
   // На час руху прилипання вимкнене, інакше браузер смикає стрічку до найближчого фото
@@ -50,18 +55,30 @@ document.querySelectorAll('details.lang, details.menu').forEach(d => {
   film.addEventListener('wheel', stop, { passive: true });
   film.addEventListener('touchstart', () => { held = true; stop(); }, { passive: true });
   ['touchend', 'touchcancel'].forEach(n => film.addEventListener(n, () => { held = false; settle(); }, { passive: true }));
+  // Стрічка зупинилась на копії: непомітно переставляємо її на таке саме справжнє фото, щоб в обидва боки знову був запас.
+  // Лише у спокої (на ходу iPhone обриває інерцію) і коли фото вже розпаковані, інакше вони блимнуть
+  let rest = 0;
+  const home = async () => {
+    const cur = nearest(), real = own[figs.indexOf(cur) % own.length], shift = real.offsetLeft - cur.offsetLeft, at = film.scrollLeft;
+    if (!shift || raf || held) return;
+    const box = film.getBoundingClientRect();
+    const seen = figs.filter(f => { const r = f.getBoundingClientRect(); return r.right - shift > box.left && r.left - shift < box.right; });
+    await Promise.all(seen.map(f => f.firstElementChild).map(img => { img.loading = 'eager'; img.decoding = 'sync'; return img.decode().catch(() => {}); }));
+    if (!raf && !held && film.scrollLeft === at) film.scrollLeft = at + shift;
+  };
   film.addEventListener('scroll', () => {
-    const atEnd = film.scrollLeft + film.clientWidth >= film.scrollWidth - 2;
-    const cur = atEnd ? figs.at(-1) : nearest();
+    const cur = nearest();
     settle();
+    clearTimeout(rest); rest = setTimeout(home, 150);
     tabs.forEach((b, z) => z === +cur.dataset.zone ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current'));
   }, { passive: true });
-  tabs.forEach((b, z) => b.addEventListener('click', () => go(figs.find(f => +f.dataset.zone === z))));
+  tabs.forEach((b, z) => b.addEventListener('click', () => go(own.find(f => +f.dataset.zone === z))));
   const [prev, next] = tour.querySelectorAll('.tour-arrows button');
   // посеред руху рахуємо від фото, до якого стрічка вже їде: швидкі кліки не губляться
   const left = () => goal == null ? 0 : goal - film.scrollLeft;
   prev.addEventListener('click', () => go(figs.findLast(f => dist(f) < left() - 2)));
   next.addEventListener('click', () => go(figs.find(f => dist(f) > left() + 2)));
+  film.scrollLeft += dist(own[0]); // починаємо зі справжнього першого фото
 })();
 
 // «Живе в школі, як удома»: фото номерів змінюються самі, поки блок на екрані й на фото не навели курсор

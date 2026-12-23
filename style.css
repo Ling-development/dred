@@ -225,9 +225,8 @@ section{padding-block:clamp(96px,13vw,180px)}
 .tour-tabs [aria-current]{color:var(--ink);border-color:var(--yellow)}
 .tour-film{--edge:max(var(--pad),calc((100% - 1240px)/2));display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain;padding-inline:var(--edge);scroll-padding-inline:var(--edge)}
 .tour-film::-webkit-scrollbar{display:none}
-.tour-film figure{flex:none;margin:0;scroll-snap-align:start}
+.tour-film figure{flex:none;margin:0;scroll-snap-align:center}
 .tour-film img{height:clamp(340px,60vh,600px);width:auto;max-width:none;border-radius:var(--r);background:var(--night)}
-.tour-film [data-zone="0"]+[data-zone="1"],.tour-film [data-zone="1"]+[data-zone="2"]{margin-left:44px} /* пауза між зонами */
 .tour-arrows{display:flex;justify-content:center;gap:10px;margin-top:26px}
 .tour-arrows button{width:52px;height:52px;display:grid;place-items:center;border:0;border-radius:50%;background:var(--night);color:#fff;transition:background .2s,color .2s}
 .tour-arrows button:hover{background:var(--yellow);color:var(--night)}
@@ -394,7 +393,6 @@ section{padding-block:clamp(96px,13vw,180px)}
   :lang(ru) .tour-tabs button{font-size:clamp(11px,3.4vw,24px)} /* російські назви довші, інакше не вміщуються в один рядок */
   .tour-film{gap:10px}
   .tour-film img{height:min(72vw,460px);max-width:84vw;object-fit:cover}
-  .tour-film [data-zone="0"]+[data-zone="1"],.tour-film [data-zone="1"]+[data-zone="2"]{margin-left:14px}
 }
 @media (max-width:560px){
   .big{line-height:1.2} /* на телефоні Й, Ё і великі літери не налазять на рядок вище */
