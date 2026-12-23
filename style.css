@@ -76,7 +76,6 @@ section{padding-block:clamp(96px,13vw,180px)}
 .top-right{display:flex;gap:18px;align-items:center;justify-self:end;font-weight:700;font-size:15px}
 .top-right a{text-decoration:none}
 .top .btn{padding:11px 20px;font-size:15px}
-.top-social{display:none} /* соцмережі в шапці — лише на телефоні; на більших екранах вони під кнопками (.socials) */
 .logo{width:114px}
 
 /* вибір мови */
@@ -90,8 +89,9 @@ section{padding-block:clamp(96px,13vw,180px)}
 .lang a{display:block;padding:10px 14px;border-radius:10px;font-weight:500;text-decoration:none}
 .lang a:hover{background:var(--paper)}
 .lang a[aria-current]{background:var(--yellow);font-weight:700}
-/* меню-«бургер» для телефона: розділи, телефон, Telegram і мови */
-.menu{display:none;position:relative}
+/* меню-«бургер» для телефона: на весь екран під шапкою. Місце рахується від .top (у .menu немає position), фон під шапкою — .menu::before.
+   .closing ставить main.js, поки меню зникає */
+.menu{display:none}
 .menu summary{list-style:none;cursor:var(--paw);width:44px;height:44px;border-radius:50%;border:1.5px solid #3A4064;display:grid;place-items:center}
 .menu summary::-webkit-details-marker{display:none}
 .menu summary span,.menu summary span::before,.menu summary span::after{display:block;width:18px;height:2px;border-radius:2px;background:#fff;transition:transform .2s,opacity .2s}
@@ -99,20 +99,41 @@ section{padding-block:clamp(96px,13vw,180px)}
 .menu summary span::before,.menu summary span::after{content:"";position:absolute;left:0}
 .menu summary span::before{top:-6px}
 .menu summary span::after{top:6px}
-.menu[open] summary span{background:transparent}
-.menu[open] summary span::before{transform:translateY(6px) rotate(45deg)}
-.menu[open] summary span::after{transform:translateY(-6px) rotate(-45deg)}
-.menu-panel{position:absolute;right:0;top:calc(100% + 10px);width:min(300px,calc(100vw - 32px));padding:10px;background:#fff;color:var(--ink);border-radius:20px;box-shadow:0 12px 32px rgba(0,0,0,.25);display:grid;gap:4px}
-.menu-panel nav{display:grid;gap:2px}
-.menu-panel nav a,.menu-phone{display:block;padding:12px 14px;border-radius:12px;font-weight:500;font-size:17px;text-decoration:none;color:var(--ink)}
-.menu-panel nav a:hover,.menu-phone:hover{background:var(--paper)}
-.menu-phone{font-weight:700}
-.menu-panel .btn{margin:6px 4px}
-.menu-label{margin:10px 14px 4px;font-size:13px;color:var(--muted)}
-.menu-langs{list-style:none;margin:0;padding:0 4px 4px;display:flex;gap:6px}
+.menu[open]:not(.closing) summary span{background:transparent}
+.menu[open]:not(.closing) summary span::before{transform:translateY(6px) rotate(45deg)}
+.menu[open]:not(.closing) summary span::after{transform:translateY(-6px) rotate(-45deg)}
+.menu[open]::before{content:"";position:absolute;z-index:-1;inset:0 0 auto;height:100dvh;background:var(--night);animation:menu-in .2s}
+.menu-panel{position:absolute;inset:100% 0 calc(100% - 100dvh);overflow:auto;overscroll-behavior:contain;padding:20px var(--pad) 28px;background:var(--night);display:grid;grid-template-rows:1fr;gap:12px;animation:menu-in .2s}
+.menu.closing::before,.menu.closing .menu-panel{animation:menu-out .25s forwards}
+@keyframes menu-in{from{opacity:0}}
+@keyframes menu-out{to{opacity:0}}
+.menu-panel nav{display:grid;align-content:center;gap:4px}
+.menu-panel nav a{padding:12px 0;color:#fff;font:900 clamp(26px,8.4vw,34px)/1.15 var(--display);text-transform:uppercase;letter-spacing:-.03em;animation:menu-item .4s cubic-bezier(.2,.8,.2,1) backwards}
+.menu-panel nav a:hover{color:var(--yellow)}
+.menu-panel nav a:nth-child(2){animation-delay:.04s}
+.menu-panel nav a:nth-child(3){animation-delay:.08s}
+.menu-panel nav a:nth-child(4){animation-delay:.12s}
+.menu-panel nav a:nth-child(5){animation-delay:.16s}
+@keyframes menu-item{from{opacity:0;transform:translateY(18px)}}
+@media (max-height:700px){.menu-panel nav a{padding-block:8px}} /* низький екран: щоб меню вмістилося без прокрутки */
+.menu-phone{display:flex;align-items:center;justify-content:center;height:66px;border-radius:999px;background:var(--yellow);color:var(--night);font:700 24px/1 var(--text);white-space:nowrap}
+.menu-phone:hover{background:#fff}
+.top-social{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.top-social a{height:56px;display:grid;place-items:center;color:#fff;border:1.5px solid #3A4064;border-radius:999px}
+.top-social svg{width:24px;height:24px}
+@media (hover:hover){.top-social a:hover{border-color:var(--yellow);color:var(--yellow)}}
+.menu-langs{list-style:none;margin:8px 0 0;padding:4px;display:flex;border-radius:999px;background:var(--night-2)}
 .menu-langs li{flex:1}
-.menu-langs a{display:block;text-align:center;padding:10px 6px;border-radius:10px;background:var(--paper);font-weight:500;font-size:14px;text-decoration:none}
-.menu-langs a[aria-current]{background:var(--yellow);font-weight:700;cursor:var(--paw-dark)}
+.menu-langs a{display:block;text-align:center;padding:13px 6px;border-radius:999px;color:var(--soft);font-weight:500;font-size:15px;line-height:18px}
+.menu-langs a[aria-current]{background:#3F4670;color:#fff;font-weight:700}
+@media (max-width:374px){.menu-langs a{font-size:14px}}
+@media (max-width:860px){
+  html:has(.menu[open]:not(.closing)){overflow:hidden}
+  /* меню відкрите: логотип і хрестик плавно опускаються, закрите — повертаються на місце */
+  .top .wrap>a,.menu summary{position:relative;z-index:1;transition:translate .4s cubic-bezier(.2,.8,.2,1)}
+  .top:has(.menu[open]:not(.closing)) :is(.wrap>a,.menu summary){translate:0 20px}
+}
+@media (prefers-reduced-motion:reduce){.menu::before,.menu-panel,.menu-panel nav a{animation:none!important}.top .wrap>a,.menu summary{transition:none!important}}
 
 /* перший екран */
 .hero{position:relative;padding-block:clamp(80px,11vw,150px) 0;text-align:center;overflow:clip} /* clip, а не hidden: інакше sticky не працює */
@@ -155,6 +176,7 @@ section{padding-block:clamp(96px,13vw,180px)}
 /* рівно по рядку на кожен span; точний розмір підбирає main.js під найдовший рядок */
 .hero h1.fit{font-size:clamp(28px,8.6vw,128px)}
 .hero h1.fit span{white-space:nowrap}
+@media (max-width:560px){.hero h1.fit>span{line-height:1.02;letter-spacing:-.03em}.hero-grid h1.fit>.pill{margin:.3em auto 0!important}} /* телефон: рядки на всю ширину (main.js), плашка по центру; !important — бо відступ плашки записано в розмітці */
 .hero .lead{margin-top:36px}
 .hero .actions{margin-top:clamp(56px,6vw,88px)}
 /* невисоке вікно: менший відступ, щоб соцмережі не заходили під біжучий рядок; підтягувати кнопки тоді вже нікуди */
@@ -211,6 +233,7 @@ section{padding-block:clamp(96px,13vw,180px)}
 @media (max-width:860px){.hero>.ticker{padding-bottom:6px}.hero>.hero-cover{margin-top:-6px;z-index:3}}
 .ticker-track{display:flex;width:max-content;padding-block:14px;background:var(--yellow);will-change:transform} /* рухає main.js покадрово: CSS-анімацію Safari заморожує під час прокрутки */
 .ticker p{margin:0;padding-right:.6em;white-space:nowrap;font:700 clamp(15px,1.3vw,19px)/1.2 var(--text);letter-spacing:.02em}
+@media (max-width:860px){.ticker-track{padding-block:10px}.ticker p{font-size:13px}}
 .curve-title{margin-top:clamp(64px,7vw,112px);padding-inline:var(--pad)}
 
 /* «Наша школа»: стрічка фото за зонами (main.js). */
@@ -423,6 +446,9 @@ section{padding-block:clamp(96px,13vw,180px)}
   .coach-photo{aspect-ratio:1/1.38;order:1}
   .coach-photo img{top:0;height:100%}
   .coach .lead{margin:0}
+  /* на телефоні заголовок розділу і підпис під ним завжди по центру */
+  main :is(.h2,.lead){text-align:center}
+  :is(.split,.coach) .lead{margin-inline:auto}
   .coach-list{margin:0;order:2}
   .coach button{padding-block:16px}
   .acc .txt{max-width:none}
@@ -439,13 +465,13 @@ section{padding-block:clamp(96px,13vw,180px)}
   .review{width:300px}
   .programs{grid-template-columns:1fr}
   .actions .btn{width:100%}
-  .hero .actions{justify-content:center}
-  .hero .actions .btn{width:calc(100% - 64px);min-width:min(100%,250px);padding-inline:16px;white-space:nowrap} /* ширина як у кнопок у картках цін: 64px — поля картки */
+  /* перший екран: дві однакові кнопки в ряд, щоб тренера із собакою було видно вище; довгий хвіст напису ховаємо */
+  .hero .actions{flex-wrap:nowrap;gap:8px;margin-top:34px}
+  .hero .actions .btn{flex:1 1 0;min-width:0;padding:17px 4px;font-size:min(15px,4.2vw);white-space:nowrap}
+  .hero .actions .long{display:none}
+  .hero-grid{row-gap:14px}
   .top-right>.lang,.top-right>.btn{display:none}
   .top-right{gap:6px}
-  .top-social{display:flex}
-  .top-social a{width:clamp(36px,10.8vw,42px);height:44px;display:grid;place-items:center;color:#fff}
-  .top-social svg{width:24px;height:24px}
   .hero .socials{display:none}
   .hero{padding-top:22px}
   .menu{display:block}

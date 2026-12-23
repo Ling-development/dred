@@ -25,11 +25,21 @@ const BASE = document.currentScript.src.replace(/[^/]*$/, ''); // папка с�
   });
 })();
 
-// список мов і меню закриваються кліком поза ними, клавішею Esc, а меню — ще й після вибору пункту
+// список мов і меню закриваються кліком поза ними, клавішею Esc, а меню — ще й після вибору пункту; меню при цьому плавно зникає
 document.querySelectorAll('details.lang, details.menu').forEach(d => {
-  document.addEventListener('click', e => { if (!d.contains(e.target)) d.open = false; });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && d.open) { d.open = false; d.querySelector('summary').focus(); } });
-  d.querySelectorAll('a[href^="#"]').forEach(a => a.addEventListener('click', () => { d.open = false; }));
+  const panel = d.querySelector('.menu-panel'), btn = d.querySelector('summary');
+  const close = () => {
+    if (!d.open) return;
+    if (panel && !matchMedia('(prefers-reduced-motion: reduce)').matches && panel.offsetWidth) d.classList.add('closing');
+    else d.open = false;
+  };
+  if (panel) {
+    panel.addEventListener('animationend', e => { if (e.animationName === 'menu-out') { d.open = false; d.classList.remove('closing'); } });
+    btn.addEventListener('click', e => { if (d.open) { e.preventDefault(); if (d.classList.contains('closing')) d.classList.remove('closing'); else close(); } });
+  }
+  document.addEventListener('click', e => { if (!d.contains(e.target)) close(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && d.open) { close(); btn.focus(); } });
+  d.querySelectorAll('a[href^="#"]').forEach(a => a.addEventListener('click', close));
 });
 // «Наша школа»: назва зони перемотує стрічку до її першого фото, натискання на сусіднє фото ставить його в центр, на центральне — показує наступне. Стрічка замкнена в кільце
 (() => {
@@ -180,6 +190,7 @@ document.querySelectorAll('.faq details').forEach(d => {
 // (найбільший розмір — data-max, інакше 120px)
 document.querySelectorAll('.fit').forEach(h => {
   const MAX = +h.dataset.max || 120, MIN = 22;
+  const phone = matchMedia('(max-width: 560px)'); // тут на всю ширину стає кожен рядок окремо, а плашка — по центру (style.css)
   let width;
   const fit = () => {
     width = h.clientWidth;
@@ -187,10 +198,25 @@ document.querySelectorAll('.fit').forEach(h => {
     const range = document.createRange();
     // перерахунок може трапитись посеред появи: шар літер .rise не рахуємо, а плашку, що падає, міряємо без її збільшення
     const lines = [...h.children].filter(s => !s.matches('.rise')), moving = lines.map(s => [s.style.scale, s.style.rotate]);
-    lines.forEach(s => { s.style.scale = s.style.rotate = 'none'; });
-    const widest = Math.max(...lines.map(s => { range.selectNodeContents(s.firstChild); const cs = getComputedStyle(s); return (range.getBoundingClientRect().width + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight)) * 100 / parseFloat(cs.fontSize); })); // зменшену плашку рахуємо як повну, інакше слова над нею виросли б
+    lines.forEach(s => { s.style.scale = s.style.rotate = 'none'; s.style.fontSize = ''; if (!s.matches('.pill')) s.style.marginLeft = ''; });
+    const widths = lines.map(s => { range.selectNodeContents(s.firstChild); const cs = getComputedStyle(s); return (range.getBoundingClientRect().width + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight)) * 100 / parseFloat(cs.fontSize); }); // зменшену плашку рахуємо як повну, інакше слова над нею виросли б
     lines.forEach((s, i) => { [s.style.scale, s.style.rotate] = moving[i]; });
-    const size = 100 * width / widest;
+    if (phone.matches && h.querySelector('.pill')) {
+      // рівняємо по самих літерах: у кожної свої порожні поля збоку, на великому розмірі це 3–5px
+      const ctx = document.createElement('canvas').getContext('2d'), cs = getComputedStyle(h);
+      ctx.font = `${cs.fontWeight} 100px ${cs.fontFamily}`;
+      const words = lines.map((s, i) => {
+        const t = s.textContent.trim().toUpperCase(), a = ctx.measureText(t[0]), z = ctx.measureText(t.at(-1)), left = -a.actualBoundingBoxLeft;
+        return { s, left, w: widths[i] - parseFloat(cs.letterSpacing) - left - (z.width - z.actualBoundingBoxRight) };
+      }).filter(({ s }) => !s.matches('.pill'));
+      const long = Math.max(...words.map(({ w }) => w));
+      h.style.fontSize = 100 * width / long + 'px';
+      const pill = lines.findIndex(s => s.matches('.pill'));
+      lines[pill].style.fontSize = .9 * long / widths[pill] + 'em'; // плашка — 90% ширини, однакова всіма мовами
+      words.forEach(({ s, w, left }) => { s.style.fontSize = long / w + 'em'; s.style.marginLeft = -left / 100 + 'em'; });
+      return;
+    }
+    const size = 100 * width / Math.max(...widths);
     h.style.fontSize = Math.max(MIN, Math.min(MAX, size * 0.98)) + 'px';
   };
   fit();
@@ -547,15 +573,16 @@ if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.querySelec
   items.forEach(el => el.classList.add('wait'));
   const letters = h => {
     const box = h.getBoundingClientRect(), layer = document.createElement('span'), range = document.createRange(), out = [];
-    const em = parseFloat(getComputedStyle(h).fontSize); // місця в em: якщо розмір заголовка зміниться посеред руху, літери зміняться разом із ним
+    const base = parseFloat(getComputedStyle(h).fontSize);
     layer.className = 'rise'; layer.setAttribute('aria-hidden', 'true');
     const walk = document.createTreeWalker(h, NodeFilter.SHOW_TEXT);
     for (let n; (n = walk.nextNode());) for (let i = 0; i < n.length; i++) {
       if (!n.data[i].trim() || n.parentElement.closest('.pill')) continue;
       range.setStart(n, i); range.setEnd(n, i + 1);
       const r = range.getBoundingClientRect(), s = document.createElement('span');
+      const em = parseFloat(getComputedStyle(n.parentElement).fontSize); // місця в em: якщо розмір заголовка зміниться посеред руху, літери зміняться разом із ним. Рядки можуть бути різного розміру
       s.textContent = n.data[i];
-      s.style.cssText = `left:${(r.left - box.left) / em}em;top:${(r.top - box.top) / em}em;line-height:${r.height / em}em;-webkit-text-fill-color:${getComputedStyle(n.parentElement).color}`;
+      s.style.cssText = `font-size:${em / base}em;left:${(r.left - box.left) / em}em;top:${(r.top - box.top) / em}em;line-height:${r.height / em}em;-webkit-text-fill-color:${getComputedStyle(n.parentElement).color}`;
       layer.append(s); out.push(s);
     }
     h.append(layer);
