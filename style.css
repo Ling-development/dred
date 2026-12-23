@@ -316,6 +316,7 @@ section{padding-block:clamp(96px,13vw,180px)}
 .coach-photo img{position:absolute;left:0;top:-10%;width:100%;height:120%;object-fit:contain;object-position:50% 100%;opacity:0;transition:opacity .14s;will-change:opacity}
 .coach-photo .on{opacity:1;transition:opacity .28s .12s ease-out} /* спершу зникає стара фігура, потім проявляється нова: разом вони двояться, і це видно як смикання */
 .coach .lead{margin:20px 0}
+@media (min-width:861px){:lang(ru) .coach .h2{font-size:clamp(26px,3.05vw,52px)}} /* «Кто тренирует» довше: інакше два рядки й текст не вміщується у висоту фото */
 .coach-list{margin-top:auto;margin-left:calc(var(--in)*-1)} /* назви задач — на одній лінії із заголовком, жовта смуга виступає ліворуч */
 .coach button{display:flex;justify-content:space-between;align-items:center;gap:20px;width:100%;padding:clamp(12px,1.5vw,25px) var(--in);border:0;border-radius:20px;background:none;color:#fff;text-align:left;font:700 clamp(17px,1.5vw,22px)/1.25 var(--display);transition:background .25s,color .25s}
 .coach button b{font:500 17px/1 var(--text);color:var(--soft)}
@@ -323,11 +324,6 @@ section{padding-block:clamp(96px,13vw,180px)}
 .coach button.on{background:var(--yellow);color:var(--night)}
 .coach button.on b{color:var(--night)}
 /* старий ряд фото: ще стоїть у RU та EN */
-.team{display:grid;grid-template-columns:repeat(6,1fr);gap:16px}
-.person img{border-radius:22px;aspect-ratio:3/4;object-fit:cover;width:100%}
-.person h3{font:700 17px/1.2 var(--display);margin:16px 0 4px}
-.person p{font-size:15px;color:var(--muted)}
-.dark .person p{color:var(--soft)}
 
 /* відгуки: два ряди пливуть назустріч */
 .reviews{overflow:hidden;display:grid;gap:20px}
@@ -366,7 +362,6 @@ section{padding-block:clamp(96px,13vw,180px)}
 .foot a{text-decoration:none}
 
 @media (max-width:1080px){
-  .team{grid-template-columns:repeat(3,1fr)}
   .programs{grid-template-columns:repeat(2,1fr)}
 }
 @media (max-width:860px){
@@ -399,7 +394,6 @@ section{padding-block:clamp(96px,13vw,180px)}
   body{font-size:17px}
   .review{width:300px;height:300px}
   .programs{grid-template-columns:1fr}
-  .team{grid-template-columns:repeat(2,1fr)}
   .actions .btn{width:100%}
   .hero .actions{justify-content:center}
   .hero .actions .btn{width:calc(100% - 64px);min-width:min(100%,250px);padding-inline:16px;white-space:nowrap} /* ширина як у кнопок у картках цін: 64px — поля картки */
