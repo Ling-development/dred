@@ -144,11 +144,24 @@ document.querySelectorAll('details.lang, details.menu').forEach(d => {
 (() => {
   const btns = [...document.querySelectorAll('.coach button')], photos = document.querySelectorAll('.coach-photo img');
   let now = 0, timer;
+  // на телефоні замість списку фото гортають свайпом: тренер по центру стає обраним, крапки показують, котрий він
+  const phone = matchMedia('(max-width: 860px)'), strip = document.querySelector('.coach-photo'), dots = document.createElement('div');
+  dots.className = 'coach-dots';
+  dots.setAttribute('aria-hidden', true);
+  dots.innerHTML = '<i class="on"></i>' + '<i></i>'.repeat(photos.length - 1);
+  document.querySelector('.coach-text').append(dots);
+  const at = i => photos[i].offsetLeft - photos[0].offsetLeft;
+  strip.addEventListener('scroll', () => { if (phone.matches) pick(Math.max(0, Math.min(photos.length - 1, Math.round(strip.scrollLeft / at(1))))); }, { passive: true });
+  [...dots.children].forEach((d, i) => d.addEventListener('click', () => strip.scrollTo({ left: at(i), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })));
+  phone.addEventListener('change', () => { strip.scrollLeft = phone.matches ? at(now) : 0; });
+  // сусідні фото стоять збоку за екраном, і loading="lazy" вантажив би їх лише під час свайпу
+  new IntersectionObserver(([e], io) => { if (e.isIntersecting) { io.disconnect(); photos.forEach(p => { p.loading = 'eager'; }); } }, { rootMargin: '600px 0px' }).observe(strip);
   const pick = i => {
     clearTimeout(timer);
     if (i === now) return;
     now = i;
     btns.forEach((b, k) => { b.classList.toggle('on', k === i); b.setAttribute('aria-pressed', k === i); });
+    [...dots.children].forEach((d, k) => d.classList.toggle('on', k === i));
     // фото міняємо, коли нове вже розпаковане, інакше перша поява смикається; поки чекали, могли обрати інше
     photos[i].decode().catch(() => {}).then(() => { if (i === now) photos.forEach((p, k) => p.classList.toggle('on', k === i)); });
   };
