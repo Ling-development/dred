@@ -50,6 +50,7 @@ p{margin:0}
 .lead b{font-weight:700}
 .center{text-align:center}
 .dark{background:var(--night);color:#fff}
+.dark:not(.hero) .h2{color:var(--yellow)} /* у синьому блоці жовтий текст один — заголовок */
 .dark .lead{color:var(--soft)}
 .dark .lead b{color:#fff}
 .light{background:var(--paper);color:var(--ink)}
@@ -265,7 +266,7 @@ section{padding-block:clamp(96px,13vw,180px)}
 .acc h3{margin:0}
 .acc button{display:block;width:100%;padding:26px 0;border:0;background:none;text-align:left;font:900 clamp(26px,3vw,42px)/1.1 var(--display);text-transform:uppercase;letter-spacing:-.03em;color:var(--soft);transition:color .35s}
 .acc button:hover{color:#fff}
-.acc .on button{color:var(--yellow)}
+.acc .on button{color:#fff}
 /* висота тексту плавно росте від 0 до природної */
 .acc .body{display:grid;grid-template-rows:0fr;transition:grid-template-rows var(--t)}
 .acc .on .body{grid-template-rows:1fr}
@@ -299,8 +300,8 @@ section{padding-block:clamp(96px,13vw,180px)}
 .rooms .on{opacity:1;z-index:1;transition:opacity .8s ease-in-out}
 .split .lead{margin:28px 0 0}
 .facts{list-style:none;padding:0;margin:36px 0 0;display:grid;gap:0}
-.facts li{font-weight:700;padding:16px 0;border-top:1px solid #D3D6E2;display:flex;justify-content:space-between;gap:24px}
-.dark .facts li{border-color:#3A4064}
+.facts li{font-weight:700;padding:16px 0;display:flex;justify-content:space-between;gap:24px}
+.facts li+li{border-top:1px solid #3A4064}
 .facts li b{font-weight:300;text-align:right}
 
 /* ціни */
@@ -375,21 +376,31 @@ section{padding-block:clamp(96px,13vw,180px)}
 
 /* команда */
 /* «Хто тренує»: ліворуч фото, праворуч заголовок і список задач — рівно від верху до низу фото; обраний пункт жовтий (main.js перемикає .on) */
-.coach{--in:24px;display:grid;grid-template-columns:1fr 1fr;gap:clamp(40px,7vw,110px)}
-.coach-text{display:flex;flex-direction:column;min-width:0}
-.coach-photo{position:relative;width:100%;aspect-ratio:4/5;align-self:start}
-.coach-photo::before{content:"";position:absolute;z-index:-1;pointer-events:none;inset:-14% -26%;background:var(--glow);opacity:.85} /* світіння за фігурою: темна форма не зливається з тлом */
-.coach-photo img{position:absolute;left:0;top:-10%;width:100%;height:120%;object-fit:contain;object-position:50% 100%;opacity:0;transition:opacity .14s;will-change:opacity}
-.coach-photo .on{opacity:1;transition:opacity .28s .12s ease-out} /* спершу зникає стара фігура, потім проявляється нова: разом вони двояться, і це видно як смикання */
-.coach .lead{margin:20px 0}
-@media (min-width:861px){:lang(ru) .coach .h2{font-size:clamp(26px,3.05vw,52px)}} /* «Кто тренирует» довше: інакше два рядки й текст не вміщується у висоту фото */
-.coach-list{margin-top:auto;margin-left:calc(var(--in)*-1)} /* назви задач — на одній лінії із заголовком, жовта смуга виступає ліворуч */
-.coach button{display:flex;justify-content:space-between;align-items:center;gap:20px;width:100%;padding:clamp(12px,1.5vw,25px) var(--in);border:0;border-radius:20px;background:none;color:#fff;text-align:left;font:700 clamp(17px,1.5vw,22px)/1.25 var(--display);transition:background .25s,color .25s}
-.coach button b{font:500 17px/1 var(--text);color:var(--soft)}
-.coach button:hover{background:var(--night-2)}
-.coach button.on{background:var(--yellow);color:var(--night)}
-.coach button.on b{color:var(--night)}
-.coach-dots,.by-swipe{display:none}
+.coach{display:flex;flex-direction:column;text-align:center}
+.coach-text{display:contents}
+.coach-photo{position:relative;order:1}
+/* підпис обраного тренера: ім'я, під ним задача; решта лежать у тій самій клітинці, щоб висота не змінювалась */
+.coach-list{order:2;display:grid}
+.coach-list p{grid-area:1/1;display:flex;flex-direction:column-reverse;justify-content:flex-end;align-items:center;gap:8px;margin:0;color:var(--soft);font:500 18px/1.3 var(--text)}
+.coach-list p:not(.on){visibility:hidden}
+.coach-list b{color:#fff;font:900 32px/1.1 var(--display);text-transform:uppercase;letter-spacing:-.03em}
+.coach-dots{--dot:10px;order:3;display:flex;justify-content:center}
+.coach-dots button{padding:10px 5px;border:0;background:none;cursor:pointer}
+.coach-dots button::before{content:"";display:block;width:var(--dot);height:var(--dot);border-radius:99px;background:#3A4064;transition:width .25s,background .25s}
+.coach-dots .on::before{width:calc(var(--dot)*3);background:var(--yellow)}
+@media (min-width:861px){
+  #team{padding-block:116px 64px} /* менше, ніж в інших: щоб блок вміщувався в екран, а заголовок не ховався під шапкою */
+  .coach .lead{margin:18px auto 0}
+  .coach-list{margin-top:22px}
+  .coach-dots{margin-top:18px}
+  /* сцена: обраний тренер по центру, решта колом, менші й тьмяніші; місця рахує main.js */
+  .coach-photo{--h:clamp(380px,50vh,600px);height:var(--h);margin-top:28px;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+  .coach-photo::before{content:"";position:absolute;z-index:-1;left:50%;top:50%;width:calc(var(--h)*1.7);height:calc(var(--h)*1.25);translate:-50% -50%;background:var(--glow);pointer-events:none}
+  .coach-photo img{position:absolute;left:50%;bottom:0;width:calc(var(--h)*.5);height:100%;margin-left:calc(var(--h)*-.25);object-fit:contain;object-position:50% 100%;transform-origin:50% 97%;will-change:transform,opacity;cursor:pointer}
+  .coach-photo:not(.moving) img{transition:opacity .3s}
+  .coach-photo:not(.moving) img:hover:not(.on){opacity:.65!important}
+  .coach-photo .on{cursor:default}
+}
 /* відгуки: два ряди пливуть назустріч */
 .reviews{overflow:hidden;display:grid;gap:20px}
 /* рядки рухає main.js покадрово, не CSS-анімація: її Safari заморожує під час прокрутки */
@@ -444,30 +455,21 @@ section{padding-block:clamp(96px,13vw,180px)}
   .split>:last-child{display:contents}
   .rooms{order:1;margin-top:32px}
   .facts{order:2;margin-top:16px}
-  .facts li:first-child{border-top:0}
   .acc{display:block;padding:0;min-height:0}
   /* фото — між текстом і списком, щоб його було видно, коли обираєш */
-  .coach{--in:18px;display:flex;flex-direction:column;gap:24px}
-  .coach-text{display:contents}
+  .coach{gap:24px}
   /* «Хто тренує»: фото гортають свайпом, сусіди приглушені по краях; під фото підпис лише одного тренера і крапки (main.js) */
-  .coach-photo{--slide:min(62vw,340px);order:1;display:flex;align-self:stretch;width:auto;height:min(112vw,560px);aspect-ratio:auto;margin-inline:calc(var(--pad)*-1);padding-inline:calc((100vw - var(--slide))/2);overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scrollbar-width:none;background:var(--glow)}
+  .coach-photo{--slide:min(62vw,340px);display:flex;align-self:stretch;width:auto;height:min(112vw,560px);aspect-ratio:auto;margin-inline:calc(var(--pad)*-1);padding-inline:calc((100vw - var(--slide))/2);overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scrollbar-width:none;background:var(--glow)}
   .coach-photo::-webkit-scrollbar,.coach-photo::before{display:none}
-  .coach-photo img{position:static;flex:0 0 var(--slide);width:var(--slide);height:100%;opacity:.3;transition:opacity .3s;scroll-snap-align:center;scroll-snap-stop:always}
+  .coach-photo img{flex:0 0 var(--slide);width:var(--slide);height:100%;object-fit:contain;object-position:50% 100%;opacity:.3;transition:opacity .3s;scroll-snap-align:center;scroll-snap-stop:always}
   .coach-photo .on{opacity:1;transition:opacity .3s}
   .coach .lead{margin:0}
   /* на телефоні заголовок розділу і підпис під ним завжди по центру */
   main :is(.h2,.lead){text-align:center}
   :is(.split,.coach) .lead{margin-inline:auto}
-  .by-list{display:none}
-  .by-swipe{display:inline}
-  .coach-list{margin:0;order:2;display:grid}
-  .coach button,.coach button.on,.coach button:hover{grid-area:1/1;flex-direction:column-reverse;justify-content:flex-end;gap:8px;padding:0;background:none;color:var(--soft);font:500 18px/1.3 var(--text);text-align:center;pointer-events:none}
-  .coach button:not(.on){visibility:hidden}
-  .coach button.on b{color:var(--yellow);font:900 30px/1.1 var(--display);text-transform:uppercase;letter-spacing:-.03em}
-  .coach-dots{order:3;display:flex;justify-content:center}
-  .coach-dots i{padding:8px 4px;cursor:pointer}
-  .coach-dots i::before{content:"";display:block;width:8px;height:8px;border-radius:99px;background:#3A4064;transition:width .25s,background .25s}
-  .coach-dots .on::before{width:24px;background:var(--yellow)}
+  .coach-list b{font-size:30px}
+  .coach-dots{--dot:8px}
+  .coach-dots button{padding:8px 4px}
   .acc .txt{max-width:none}
   .acc .item{position:relative}
   /* світіння по центру: за назвою відкритого пункту і від верхнього краю фото */
@@ -497,6 +499,6 @@ section{padding-block:clamp(96px,13vw,180px)}
   .menu{display:block}
 }
 @media (prefers-reduced-motion:reduce){
-  .tour-tabs::before,.coach-photo img,.coach-photo .on,.coach button,.acc :is(.item,.body,.txt,img,button),.acc .on :is(.txt,img){transition:none}
+  .tour-tabs::before,.coach-photo img,.coach-photo .on,.coach-dots button::before,.acc :is(.item,.body,.txt,img,button),.acc .on :is(.txt,img){transition:none}
   .reviews{overflow-x:auto}
 }

@@ -140,37 +140,70 @@ document.querySelectorAll('details.lang, details.menu').forEach(d => {
   new IntersectionObserver(([e]) => { clearTimeout(timer); if (e.isIntersecting) wait(2200); }, { threshold: .3 }).observe(box);
 })();
 
-// «Хто тренує»: обрана задача показує свого тренера — натисканням, а мишею й наведенням. Порядок кнопок і фото однаковий
+// «Хто тренує»: тренера обирають свайпом, крапкою або натисканням на сусіда. Порядок підписів і фото однаковий
 (() => {
-  const btns = [...document.querySelectorAll('.coach button')], photos = document.querySelectorAll('.coach-photo img');
-  let now = 0, timer;
-  // на телефоні замість списку фото гортають свайпом: тренер по центру стає обраним, крапки показують, котрий він
-  const phone = matchMedia('(max-width: 860px)'), strip = document.querySelector('.coach-photo'), dots = document.createElement('div');
-  dots.className = 'coach-dots';
-  dots.setAttribute('aria-hidden', true);
-  dots.innerHTML = '<i class="on"></i>' + '<i></i>'.repeat(photos.length - 1);
-  document.querySelector('.coach-text').append(dots);
+  const notes = [...document.querySelectorAll('.coach-list p')], photos = document.querySelectorAll('.coach-photo img');
+  let now = 0;
+  const phone = matchMedia('(max-width: 860px)'), strip = document.querySelector('.coach-photo'), list = document.querySelector('.coach-list');
+  list.setAttribute('aria-live', 'polite');
+  list.insertAdjacentHTML('afterend', `<div class="coach-dots">${notes.map((p, i) => `<button type="button" aria-label="${p.querySelector('b').textContent}" aria-pressed="${!i}"${i ? '' : ' class="on"'}></button>`).join('')}</div>`);
+  const dots = [...list.nextElementSibling.children];
+  // телефон: фото гортають свайпом, тренер по центру стає обраним
   const at = i => photos[i].offsetLeft - photos[0].offsetLeft;
   strip.addEventListener('scroll', () => { if (phone.matches) pick(Math.max(0, Math.min(photos.length - 1, Math.round(strip.scrollLeft / at(1))))); }, { passive: true });
-  [...dots.children].forEach((d, i) => d.addEventListener('click', () => strip.scrollTo({ left: at(i), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })));
-  phone.addEventListener('change', () => { strip.scrollLeft = phone.matches ? at(now) : 0; });
+  dots.forEach((d, i) => d.addEventListener('click', () => !phone.matches ? pick(i) : strip.scrollTo({ left: at(i), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })));
+  // комп'ютер: тренери стоять колом, pos плавно їде до обраного найкоротшим шляхом. Хто виходить за край, гасне там і з'являється з іншого боку
+  const n = photos.length, near = x => (((x + n / 2) % n) + n) % n - n / 2; // відстань по колу, від -3 до 3
+  let pos = 0, raf = 0;
+  const draw = () => photos.forEach((p, k) => {
+    const d = near(k - pos), far = Math.abs(d), lo = Math.min(2, Math.floor(far)), light = [1, .42, .22, 0];
+    p.style.transform = `translateX(${d * 88 - Math.sign(d) * Math.max(0, far - 1) * 10}%) scale(${1 - far * .14})`;
+    p.style.opacity = light[lo] + (light[lo + 1] - light[lo]) * (far - lo);
+    p.style.zIndex = 3 - Math.round(far);
+    p.style.visibility = far > 2.98 ? 'hidden' : '';
+  });
+  const spin = () => {
+    cancelAnimationFrame(raf);
+    const from = pos, way = near(now - pos), t0 = performance.now();
+    const ms = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 450 + 200 * Math.abs(way);
+    strip.classList.add('moving');
+    const step = time => {
+      const t = ms ? Math.min(1, Math.max(0, (time - t0) / ms)) : 1;
+      pos = t < 1 ? from + way * (1 - (1 - t) ** 3) : now;
+      draw();
+      if (t < 1) raf = requestAnimationFrame(step); else strip.classList.remove('moving');
+    };
+    step(t0);
+  };
+  // натиснути на сусіда або потягнути сцену мишею чи пальцем
+  let grab = null;
+  strip.addEventListener('dragstart', e => e.preventDefault());
+  strip.addEventListener('pointerdown', e => { grab = phone.matches || e.button ? null : { x: e.clientX, i: [...photos].indexOf(e.target) }; });
+  addEventListener('pointercancel', () => { grab = null; });
+  addEventListener('pointerup', e => {
+    if (!grab) return;
+    const dx = e.clientX - grab.x, i = grab.i;
+    grab = null;
+    if (Math.abs(dx) > 40) pick((now - Math.sign(dx) + n) % n); else if (i >= 0) pick(i);
+  });
+  const layout = () => {
+    cancelAnimationFrame(raf);
+    strip.classList.remove('moving');
+    if (phone.matches) { photos.forEach(p => p.removeAttribute('style')); strip.scrollLeft = at(now); }
+    else { strip.scrollLeft = 0; pos = now; draw(); }
+  };
+  phone.addEventListener('change', layout);
+  if (!phone.matches) layout();
   // сусідні фото стоять збоку за екраном, і loading="lazy" вантажив би їх лише під час свайпу
   new IntersectionObserver(([e], io) => { if (e.isIntersecting) { io.disconnect(); photos.forEach(p => { p.loading = 'eager'; }); } }, { rootMargin: '600px 0px' }).observe(strip);
   const pick = i => {
-    clearTimeout(timer);
     if (i === now) return;
     now = i;
-    btns.forEach((b, k) => { b.classList.toggle('on', k === i); b.setAttribute('aria-pressed', k === i); });
-    [...dots.children].forEach((d, k) => d.classList.toggle('on', k === i));
-    // фото міняємо, коли нове вже розпаковане, інакше перша поява смикається; поки чекали, могли обрати інше
-    photos[i].decode().catch(() => {}).then(() => { if (i === now) photos.forEach((p, k) => p.classList.toggle('on', k === i)); });
+    notes.forEach((p, k) => p.classList.toggle('on', k === i));
+    dots.forEach((d, k) => { d.classList.toggle('on', k === i); d.setAttribute('aria-pressed', k === i); });
+    photos.forEach((p, k) => p.classList.toggle('on', k === i));
+    if (!phone.matches) spin();
   };
-  btns.forEach((b, i) => {
-    b.addEventListener('click', () => pick(i));
-    // миша, що лише проїжджає списком, тренерів не перемикає: треба затриматись на пункті
-    b.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') { clearTimeout(timer); timer = setTimeout(pick, 90, i); } });
-    b.addEventListener('pointerleave', () => clearTimeout(timer));
-  });
 })();
 
 // «Часті питання»: відповідь плавно розгортається і згортається. Повторний клік посеред руху повертає його з того ж місця
