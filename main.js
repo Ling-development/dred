@@ -1,7 +1,29 @@
 const BASE = document.currentScript.src.replace(/[^/]*$/, ''); // папка сайту
-// Плавна прокрутка до розділів — лише після першого натискання. Якщо вона діє вже під час завантаження, а в адресі лишилось #contact,
-// Safari після «Оновити» повертає людину на її місце й одразу везе до контактів
-addEventListener('click', () => document.documentElement.classList.add('smooth'), { capture: true, once: true });
+// Плавна прокрутка до розділів. Своя, бо Safari вбудовану завжди проходить за 0,2 с, хоч би як далеко був розділ
+(() => {
+  let raf = 0;
+  const stop = () => { cancelAnimationFrame(raf); raf = 0; };
+  ['wheel', 'touchstart', 'pointerdown', 'keydown'].forEach(n => addEventListener(n, stop, { passive: true })); // людина взялася сама — не заважаємо
+  document.addEventListener('click', e => {
+    const a = e.target.closest('a[href^="#"]');
+    if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const el = a.hash ? document.getElementById(a.hash.slice(1)) : document.documentElement;
+    if (!el) return;
+    e.preventDefault(); stop();
+    history.pushState(null, '', a.hash || '#'); // до руху: «Назад» поверне на це саме місце
+    const from = scrollY, t0 = performance.now();
+    // ціль рахуємо щокадру: сторінка під час руху може трохи змінити висоту
+    const goal = () => Math.min(el.getBoundingClientRect().top + scrollY, document.documentElement.scrollHeight - innerHeight);
+    const time = Math.min(1500, 23 * Math.sqrt(Math.abs(goal() - from)));
+    const step = now => {
+      const k = time ? Math.min(1, Math.max(0, now - t0) / time) : 1;
+      scrollTo({ top: from + (goal() - from) * k * k * (3 - 2 * k), behavior: 'instant' });
+      if (k < 1) raf = requestAnimationFrame(step);
+      else { raf = 0; location.replace(a.hash || '#'); } // уже на місці: лише переносить туди фокус клавіатури
+    };
+    raf = requestAnimationFrame(step);
+  });
+})();
 
 // список мов і меню закриваються кліком поза ними, клавішею Esc, а меню — ще й після вибору пункту
 document.querySelectorAll('details.lang, details.menu').forEach(d => {
@@ -9,7 +31,7 @@ document.querySelectorAll('details.lang, details.menu').forEach(d => {
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && d.open) { d.open = false; d.querySelector('summary').focus(); } });
   d.querySelectorAll('a[href^="#"]').forEach(a => a.addEventListener('click', () => { d.open = false; }));
 });
-// «Наша школа»: назва зони перемотує стрічку до її першого фото, стрілки — на одне фото. Стрічка замкнена в кільце
+// «Наша школа»: назва зони перемотує стрічку до її першого фото, натискання на сусіднє фото ставить його в центр, на центральне — показує наступне. Стрічка замкнена в кільце
 (() => {
   const tour = document.querySelector('.tour');
   if (!tour) return;
@@ -27,22 +49,32 @@ document.querySelectorAll('details.lang, details.menu').forEach(d => {
   // На час руху прилипання вимкнене, інакше браузер смикає стрічку до найближчого фото
   let soft = 5.5;                         // менше — повільніше й м'якше; далекі переходи м'якші
   let raf = 0, x = 0, v = 0, goal = null, held = false, idle = 0;
+  // Safari прокручує лише на цілі пікселі, і наприкінці стрічка йшла ривками: частку пікселя додаємо зсувом
+  const put = () => { const p = Math.round(x); film.scrollLeft = p; film.style.translate = `${(p - x).toFixed(3)}px`; };
   const glide = now => {
     let last = now;
     const step = t => {
       const dt = Math.min(t - last, 50) / 1000; last = t;
       const d = x - goal, c = v + soft * d, e = Math.exp(-soft * dt);
       x = goal + (d + c * dt) * e; v = (v - soft * c * dt) * e;
-      if (Math.abs(x - goal) < .4 && Math.abs(v) < 8) { film.scrollLeft = goal; raf = 0; goal = null; v = 0; film.style.scrollSnapType = ''; return; }
-      film.scrollLeft = x; raf = requestAnimationFrame(step);
+      if (Math.abs(x - goal) < .2 && Math.abs(v) < 4) { film.scrollLeft = goal; film.style.translate = ''; raf = 0; goal = null; v = 0; film.style.scrollSnapType = ''; clearTimeout(rest); rest = setTimeout(home, 150); return; } // біля краю стрічки нового scroll уже не буде
+      put(); raf = requestAnimationFrame(step);
     };
     raf = requestAnimationFrame(step);
   };
+  // світла підкладка під назвою обраної зони (.tour-tabs::before у style.css)
+  const bar = tour.querySelector('.tour-tabs'), slide = () => {
+    const on = bar.querySelector('[aria-current]');
+    bar.style.setProperty('--x', on.offsetLeft + 'px'); bar.style.setProperty('--w', on.offsetWidth + 'px');
+  };
+  addEventListener('resize', slide); document.fonts.ready.then(slide);
+  const mark = f => { tabs.forEach((b, z) => z === +f.dataset.zone ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current')); slide(); };
   const go = f => {
     if (!f) return;
+    mark(f);
     const i = figs.indexOf(f);
     figs.slice(Math.max(0, i - 1), i + 3).forEach(g => { g.firstElementChild.loading = 'eager'; }); // сусідні фото — заздалегідь
-    const to = Math.max(0, Math.min(film.scrollWidth - film.clientWidth, film.scrollLeft + dist(f)));
+    const to = Math.round(Math.max(0, Math.min(film.scrollWidth - film.clientWidth, film.scrollLeft + dist(f))));
     if (reduce.matches) { film.scrollTo({ left: to, behavior: 'instant' }); return; }
     clearTimeout(idle);
     if (!raf) { x = film.scrollLeft; v = 0; }
@@ -51,7 +83,7 @@ document.querySelectorAll('details.lang, details.menu').forEach(d => {
   };
   // людина сама взялася за стрічку посеред руху: зупиняємось, а коли відпустить — м'яко доводимо до найближчого фото
   const settle = () => { clearTimeout(idle); if (!raf && !held && film.style.scrollSnapType) idle = setTimeout(() => go(nearest()), 160); };
-  const stop = () => { if (raf) { cancelAnimationFrame(raf); raf = 0; goal = null; } settle(); };
+  const stop = () => { if (raf) { cancelAnimationFrame(raf); raf = 0; goal = null; film.style.translate = ''; } settle(); };
   film.addEventListener('wheel', stop, { passive: true });
   film.addEventListener('touchstart', () => { held = true; stop(); }, { passive: true });
   ['touchend', 'touchcancel'].forEach(n => film.addEventListener(n, () => { held = false; settle(); }, { passive: true }));
@@ -70,14 +102,16 @@ document.querySelectorAll('details.lang, details.menu').forEach(d => {
     const cur = nearest();
     settle();
     clearTimeout(rest); rest = setTimeout(home, 150);
-    tabs.forEach((b, z) => z === +cur.dataset.zone ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current'));
+    if (goal == null) mark(cur); // поки стрічка їде до обраного фото, позначка вже стоїть на його зоні
   }, { passive: true });
   tabs.forEach((b, z) => b.addEventListener('click', () => go(own.find(f => +f.dataset.zone === z))));
-  const [prev, next] = tour.querySelectorAll('.tour-arrows button');
   // посеред руху рахуємо від фото, до якого стрічка вже їде: швидкі кліки не губляться
   const left = () => goal == null ? 0 : goal - film.scrollLeft;
-  prev.addEventListener('click', () => go(figs.findLast(f => dist(f) < left() - 2)));
-  next.addEventListener('click', () => go(figs.find(f => dist(f) > left() + 2)));
+  // дивимось, що стоятиме під курсором, коли стрічка зупиниться: тоді й швидкі натискання по центру ведуть уперед
+  film.addEventListener('click', e => {
+    const at = e.clientX - mid(film) + left(), i = figs.findIndex(f => Math.abs(dist(f) - at) <= f.offsetWidth / 2);
+    if (i >= 0) go(Math.abs(dist(figs[i]) - left()) < 2 ? figs[i + 1] : figs[i]);
+  });
   film.scrollLeft += dist(own[0]); // починаємо зі справжнього першого фото
 })();
 
@@ -124,14 +158,15 @@ document.querySelectorAll('.faq details').forEach(d => {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     e.preventDefault();
     const opening = !d.open || d.classList.contains('closing');
-    const from = d.getBoundingClientRect().height, seen = d.open ? getComputedStyle(text).opacity : 0;
+    const from = d.getBoundingClientRect().height, seen = d.open ? getComputedStyle(text).color : 'transparent';
     moves.forEach(a => a.cancel());
+    const full = getComputedStyle(text).color; // після cancel — звичайний колір відповіді
     d.open = true; // поки згортається, відповідь ще має бути видно
     d.classList.toggle('closing', !opening);
     d.style.overflow = 'hidden';
     const to = (opening ? d : sum).getBoundingClientRect().height;
     const how = { duration: 450, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards' };
-    moves = [d.animate({ height: [`${from}px`, `${to}px`] }, how), text.animate({ opacity: [seen, +opening] }, how)];
+    moves = [d.animate({ height: [`${from}px`, `${to}px`] }, how), text.animate({ color: [seen, opening ? full : 'transparent'] }, how)]; // кольором, а не opacity: з opacity Safari виносить текст в окремий шар, і той тремтить
     moves[0].onfinish = () => {
       d.open = opening;
       d.classList.remove('closing');
@@ -589,3 +624,13 @@ if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.querySelec
   const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { io.unobserve(e.target); show(e.target); } }), { rootMargin: '0px 0px -6% 0px' });
   document.fonts.ready.then(() => items.forEach(el => io.observe(el)));
 })();
+
+// «Скільки коштує»: натиск на картку відкриває вікно з подробицями; закривають хрестик, клік повз вікно і кнопка запису
+document.querySelector('.tariffs')?.addEventListener('click', e => {
+  const dialog = e.target.closest('dialog');
+  if (!dialog) {
+    const next = !e.target.closest('a') && e.target.closest('.tariff')?.querySelector('dialog');
+    if (next) { next.showModal(); next.focus(); } // інакше фокус і жовта рамка — на хрестику
+  }
+  else if (e.target === dialog || e.target.closest('.x, a')) dialog.close();
+});
