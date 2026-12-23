@@ -14,6 +14,7 @@
   --text:"Onest",system-ui,sans-serif;   /* пробували Museo Sans (платний), Commissioner, Manrope, Golos Text */
   --pad:clamp(20px,4vw,56px);
   --r:28px;
+  --glow:radial-gradient(closest-side,rgba(74,98,214,.55),rgba(74,98,214,.36) 30%,rgba(74,98,214,.14) 62%,rgba(74,98,214,.03) 86%,transparent); /* синє світіння: перший екран, «Умови програми», «Живе в школі» */
   /* курсор-лапка лише над тим, що можна натиснути або потягнути; paw-link — коли тягнуть карусель; лапка рівна, 31px, точка кліку 10 2 — верхній лівий палець */
   /* лапку вимкнено; щоб увімкнути, поверніть ці три рядки:
   --paw:url(paw.svg?v=6) 10 2,pointer;
@@ -38,7 +39,7 @@ p{margin:0}
 
 /* типографіка */
 .big{font-family:var(--display);font-weight:900;text-transform:uppercase;letter-spacing:-.03em;line-height:.95;margin:0}
-.h2{font-size:clamp(34px,5.6vw,80px)}
+.h2{font-size:clamp(34px,4.4vw,60px)}
 /* поява тексту під час прокрутки (main.js): .wait — ще не показаний, .rise — шар із літерами поверх прозорого заголовка */
 .wait{opacity:0}
 .rising{position:relative;-webkit-text-fill-color:transparent}
@@ -146,7 +147,7 @@ section{padding-block:clamp(96px,13vw,180px)}
 .hero h1 .pill{transform:rotate(-3deg);display:table;transform-origin:50% 50%;margin:.14em auto 0;padding:.12em .45em .14em;border-radius:.22em;background:var(--yellow);color:var(--night)}
 /* плашка пружно гойдається навколо свого центру (bounce), розмах згасає; клас .bounce ставить main.js при наведенні, один раз */
 /* напис прорізаний наскрізь: жовте — контур у svg поруч із текстом, сам текст прозорий. Зміниться текст чи шрифт — контур треба вирізати заново; звичайна плашка — у copy-pill/ */
-.hero h1 .pill{position:relative;background:none;color:transparent}
+.hero h1 .pill{position:relative;background:none;color:transparent;font-size:.836em} /* розмір плашки: 1em — початковий (684×103 px у вікні 1707×1093), .8em — на 20% менша, .88em — вона ж +10%, .836em — ще −5% */
 .pill svg{position:absolute;inset:0;width:100%;height:100%;fill:var(--yellow);pointer-events:none}
 .pill .phone{display:none}
 @media (max-width:560px){.pill .wide{display:none}.pill .phone{display:block}}
@@ -180,7 +181,7 @@ section{padding-block:clamp(96px,13vw,180px)}
 
 /* м'яке синє світіння за заголовком. Правий край — рівно там, де починається відео (.825 від --ph): у відео свій фон, на ньому світіння обірвалося б */
 .hero h1{position:relative}
-.hero h1::before{content:"";position:absolute;z-index:-1;pointer-events:none;top:-50%;height:210%;left:calc(var(--ph) * -.425);width:calc(var(--ph) * 1.25);background:radial-gradient(closest-side,rgba(74,98,214,.55),rgba(74,98,214,.36) 30%,rgba(74,98,214,.14) 62%,rgba(74,98,214,.03) 86%,transparent)}
+.hero h1::before{content:"";position:absolute;z-index:-1;pointer-events:none;top:-50%;height:210%;left:calc(var(--ph) * -.425);width:calc(var(--ph) * 1.25);background:var(--glow)}
 @media (max-width:860px){.hero h1::before{left:-25%;width:150%;top:-30px;height:170%}} /* -30px: не вище блока, інакше під шапкою видно рівну лінію */
 .hero-grid h1 .pill{margin-left:0}
 .hero-grid .actions{justify-content:flex-start}
@@ -193,7 +194,7 @@ section{padding-block:clamp(96px,13vw,180px)}
 /* Біжучий рядок зі старого сайту: жовта стрічка на всю ширину */
 .ticker{margin-top:clamp(24px,100svh - var(--ph) - 146px,clamp(40px,5vw,72px));background:var(--night);color:var(--night);overflow:hidden}
 /* кнопка «Перевірити на подразники»: запускає м'яч (main.js). Стоїть над заголовком у верхньому відступі, тож нічого не зсуває */
-.ball-btn{position:absolute;left:0;bottom:calc(100% + clamp(14px,var(--ph) * .04,30px));display:flex;align-items:center;gap:10px;padding:9px 18px 9px 10px;border:1.5px solid #3A4064;border-radius:999px;background:none;color:#fff;font:500 16px/1.2 var(--text);white-space:nowrap;transition:border-color .2s,color .2s}
+.ball-btn{position:absolute;left:0;bottom:calc(100% + clamp(14px,var(--ph) * .04,30px));display:flex;align-items:center;gap:10px;padding:9px 18px 9px 10px;border:1.5px solid #3A4064;border-radius:999px;background:none;color:var(--soft);font:500 16px/1.2 var(--text);white-space:nowrap;transition:border-color .2s,color .2s}
 .ball-btn svg{width:26px;height:26px;transition:transform .4s ease}
 @media (hover:hover){.ball-btn:hover{border-color:var(--yellow);color:var(--yellow)}.ball-btn:hover svg{transform:rotate(90deg)}}
 .ball,.ball-shadow{position:absolute;left:0;top:0;pointer-events:none;will-change:transform}
@@ -257,13 +258,17 @@ section{padding-block:clamp(96px,13vw,180px)}
 .acc .txt{padding-bottom:32px;max-width:34em;opacity:0;visibility:hidden;transition:opacity .25s,visibility 0s .25s}
 .acc .on .txt{opacity:1;visibility:visible;transition:opacity .4s .15s}
 .acc .txt ul:not(.plain){margin:14px 0 0;padding-left:1.1em;font-weight:500}
-.acc .plain{list-style:none;margin:0;padding:0}
+.acc .plain{margin:0;padding-left:1.1em}
 .acc .plain li+li{margin-top:10px}
 /* нове фото проявляється поверх старого, старе зникає лише потім — без темного провалу */
-.acc img{position:absolute;top:0;right:0;width:calc(50% - var(--gap)/2);height:100%;object-fit:cover;border-radius:var(--r);opacity:0;visibility:hidden;transition:opacity 0s .55s,visibility 0s .55s}
+.acc img{transform:var(--tilt,none);position:absolute;top:0;right:0;width:calc(50% - var(--gap)/2);height:100%;object-fit:cover;border-radius:var(--r);opacity:0;visibility:hidden;transition:opacity 0s .55s,visibility 0s .55s}
 .acc .item:first-child img{object-position:35%} /* лікоть тренера й логотип на стіні цілі */
 @media (max-width:1100px){.acc .item:first-child img{object-position:25%}}
 .acc .on img{opacity:1;visibility:visible;z-index:1;transition:opacity var(--t)}
+/* те саме синє світіння, що на першому екрані: з-за верхнього кута фото, ближчого до тексту. Належить відкритому пункту, бо на телефоні фото їздить разом із ним */
+.dark:has(.acc),#life,#team{isolation:isolate;overflow-x:clip} /* світіння — над тлом розділу, але під текстом; за край екрана не розширює сторінку */
+.acc .on::before,.rooms::before{content:"";position:absolute;z-index:-1;pointer-events:none;aspect-ratio:1;background:var(--glow);opacity:.5} /* удвічі слабше, ніж на першому екрані */
+.acc .on::before{width:72%;right:calc(14% - var(--gap)/2);top:-400px}
 
 /* фото + текст */
 .split{display:grid;grid-template-columns:1fr 1fr;gap:clamp(40px,7vw,110px);align-items:center}
@@ -271,9 +276,11 @@ section{padding-block:clamp(96px,13vw,180px)}
 .split .h2{overflow-wrap:anywhere}
 .split img{border-radius:var(--r);aspect-ratio:4/5;object-fit:cover;width:100%}
 /* номери: нове фото проявляється поверх старого, тож між ними не просвічує фон */
-.rooms{display:grid}
-.rooms img{grid-area:1/1;height:auto;opacity:0;transition:opacity 0s 1.2s}
-.rooms .on{opacity:1;z-index:1;transition:opacity 1.2s ease-in-out}
+.rooms{display:grid;position:relative}
+#life{overflow:clip}
+.rooms::before{width:150%;left:25%;top:-52%} /* з-за верхнього кута, ближчого до тексту */
+.rooms img{transform:var(--tilt,none);grid-area:1/1;height:auto;opacity:0;transition:opacity 0s .8s}
+.rooms .on{opacity:1;z-index:1;transition:opacity .8s ease-in-out}
 .split .h2{font-size:clamp(32px,4.4vw,60px)}
 .split .lead{margin:28px 0 0}
 .facts{list-style:none;padding:0;margin:36px 0 0;display:grid;gap:0}
@@ -302,6 +309,21 @@ section{padding-block:clamp(96px,13vw,180px)}
 .light .price-note{color:var(--muted)}
 
 /* команда */
+/* «Хто тренує»: ліворуч фото, праворуч заголовок і список задач — рівно від верху до низу фото; обраний пункт жовтий (main.js перемикає .on) */
+.coach{--in:24px;display:grid;grid-template-columns:1fr 1fr;gap:clamp(40px,7vw,110px)}
+.coach-text{display:flex;flex-direction:column;min-width:0}
+.coach-photo{position:relative;width:100%;aspect-ratio:4/5;align-self:start}
+.coach-photo::before{content:"";position:absolute;z-index:-1;pointer-events:none;inset:-14% -26%;background:var(--glow);opacity:.85} /* світіння за фігурою: темна форма не зливається з тлом */
+.coach-photo img{position:absolute;left:0;top:-10%;width:100%;height:120%;object-fit:contain;object-position:50% 100%;opacity:0;transition:opacity .14s;will-change:opacity}
+.coach-photo .on{opacity:1;transition:opacity .28s .12s ease-out} /* спершу зникає стара фігура, потім проявляється нова: разом вони двояться, і це видно як смикання */
+.coach .lead{margin:20px 0}
+.coach-list{margin-top:auto;margin-left:calc(var(--in)*-1)} /* назви задач — на одній лінії із заголовком, жовта смуга виступає ліворуч */
+.coach button{display:flex;justify-content:space-between;align-items:center;gap:20px;width:100%;padding:clamp(12px,1.5vw,25px) var(--in);border:0;border-radius:20px;background:none;color:#fff;text-align:left;font:700 clamp(17px,1.5vw,22px)/1.25 var(--display);transition:background .25s,color .25s}
+.coach button b{font:500 17px/1 var(--text);color:var(--soft)}
+.coach button:hover{background:var(--night-2)}
+.coach button.on{background:var(--yellow);color:var(--night)}
+.coach button.on b{color:var(--night)}
+/* старий ряд фото: ще стоїть у RU та EN */
 .team{display:grid;grid-template-columns:repeat(6,1fr);gap:16px}
 .person img{border-radius:22px;aspect-ratio:3/4;object-fit:cover;width:100%}
 .person h3{font:700 17px/1.2 var(--display);margin:16px 0 4px}
@@ -354,7 +376,17 @@ section{padding-block:clamp(96px,13vw,180px)}
   .top-right .phone{display:none}
   .plans,.split{grid-template-columns:1fr}
   .acc{display:block;padding:0;min-height:0}
+  /* фото — між текстом і списком, щоб його було видно, коли обираєш */
+  .coach{--in:18px;display:flex;flex-direction:column;gap:24px}
+  .coach-text{display:contents}
+  .coach-photo{aspect-ratio:1/1.38;order:1}
+  .coach-photo img{top:0;height:100%}
+  .coach .lead{margin:0}
+  .coach-list{margin:0;order:2}
+  .coach button{padding-block:16px}
   .acc .txt{max-width:none}
+  .acc .item{position:relative}
+  .acc .on::before{width:125%;right:auto;left:-50%;top:-110px}
   .acc img{position:static;width:100%;height:auto;aspect-ratio:4/3;margin-bottom:28px}
   .tour-arrows{display:none}
   .tour-tabs{gap:4px clamp(12px,3.2vw,30px)}
@@ -384,6 +416,6 @@ section{padding-block:clamp(96px,13vw,180px)}
 }
 @media (prefers-reduced-motion:reduce){
   html.smooth{scroll-behavior:auto}
-  .acc :is(.item,.body,.txt,img,button),.acc .on :is(.txt,img){transition:none}
+  .coach-photo img,.coach-photo .on,.coach button,.acc :is(.item,.body,.txt,img,button),.acc .on :is(.txt,img){transition:none}
   .reviews{overflow-x:auto}
 }

@@ -74,7 +74,29 @@ document.querySelectorAll('details.lang, details.menu').forEach(d => {
     next.decode().then(() => { cur.classList.remove('on'); next.classList.add('on'); }, () => {}); // ще не завантажилось — лишаємо поточне
   };
   let timer;
-  new IntersectionObserver(([e]) => { clearInterval(timer); if (e.isIntersecting) timer = setInterval(swap, 4500); }, { threshold: .3 }).observe(box);
+  // кожні 3 с; перше фото чекає менше на час розчинення (.8 с у style.css), бо воно вже на екрані
+  const wait = ms => { timer = setTimeout(() => { swap(); wait(3000); }, ms); };
+  new IntersectionObserver(([e]) => { clearTimeout(timer); if (e.isIntersecting) wait(2200); }, { threshold: .3 }).observe(box);
+})();
+
+// «Хто тренує»: обрана задача показує свого тренера — натисканням, а мишею й наведенням. Порядок кнопок і фото однаковий
+(() => {
+  const btns = [...document.querySelectorAll('.coach button')], photos = document.querySelectorAll('.coach-photo img');
+  let now = 0, timer;
+  const pick = i => {
+    clearTimeout(timer);
+    if (i === now) return;
+    now = i;
+    btns.forEach((b, k) => { b.classList.toggle('on', k === i); b.setAttribute('aria-pressed', k === i); });
+    // фото міняємо, коли нове вже розпаковане, інакше перша поява смикається; поки чекали, могли обрати інше
+    photos[i].decode().catch(() => {}).then(() => { if (i === now) photos.forEach((p, k) => p.classList.toggle('on', k === i)); });
+  };
+  btns.forEach((b, i) => {
+    b.addEventListener('click', () => pick(i));
+    // миша, що лише проїжджає списком, тренерів не перемикає: треба затриматись на пункті
+    b.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') { clearTimeout(timer); timer = setTimeout(pick, 90, i); } });
+    b.addEventListener('pointerleave', () => clearTimeout(timer));
+  });
 })();
 
 // «Часті питання»: відповідь плавно розгортається і згортається. Повторний клік посеред руху повертає його з того ж місця
@@ -114,7 +136,7 @@ document.querySelectorAll('.fit').forEach(h => {
     // перерахунок може трапитись посеред появи: шар літер .rise не рахуємо, а плашку, що падає, міряємо без її збільшення
     const lines = [...h.children].filter(s => !s.matches('.rise')), moving = lines.map(s => [s.style.scale, s.style.rotate]);
     lines.forEach(s => { s.style.scale = s.style.rotate = 'none'; });
-    const widest = Math.max(...lines.map(s => { range.selectNodeContents(s.firstChild); const cs = getComputedStyle(s); return range.getBoundingClientRect().width + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight); }));
+    const widest = Math.max(...lines.map(s => { range.selectNodeContents(s.firstChild); const cs = getComputedStyle(s); return (range.getBoundingClientRect().width + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight)) * 100 / parseFloat(cs.fontSize); })); // зменшену плашку рахуємо як повну, інакше слова над нею виросли б
     lines.forEach((s, i) => { [s.style.scale, s.style.rotate] = moving[i]; });
     const size = 100 * width / widest;
     h.style.fontSize = Math.max(MIN, Math.min(MAX, size * 0.98)) + 'px';
@@ -210,8 +232,47 @@ if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
   if (!pill) return;
   if (!matchMedia('(hover: none)').matches) pill.addEventListener('pointerenter', () => pill.classList.add('bounce')); // наведення є лише з мишею
   pill.addEventListener('animationend', () => pill.classList.remove('bounce'));
-  // і сама гойдається раз на 3 секунди, щоб привернути увагу
-  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) setInterval(() => pill.classList.add('bounce'), 3000);
+})();
+
+// Слова заголовка й плашка ледь помітно ширяють, а коли курсор поруч — трохи тягнуться до нього.
+// Рухаємо властивістю translate: поява (scale, rotate) і гойдання плашки (transform) їй не заважають
+(() => {
+  const h1 = document.querySelector('.hero h1');
+  if (!h1 || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const FLOAT = .03, PULL = .14, NEAR = 170, LAG = 220; // розмах ширяння й притягання — в em заголовка; NEAR — з якої відстані тягне, px; LAG — плавність, мс
+  const words = [...h1.children].map((el, i) => {
+    const range = document.createRange(); range.selectNodeContents(el.firstChild); // сам span — на всю ширину, міряємо літери
+    el.style.willChange = 'translate'; // інакше текст рухається стрибками по цілих пікселях
+    return { el, range, i, x: 0, y: 0, px: 0, py: 0 };
+  });
+  let mouse = null, em = 0, power = 0, last = 0, raf = 0;
+  const tick = now => {
+    const dt = Math.min(now - last, 50), s = now / 1000; last = now;
+    if (!h1.matches('.wait, .rising')) power = Math.min(1, power + dt / 1500); // починаємо плавно, коли заголовок уже з'явився
+    const boxes = mouse && words.map(w => w.range.getBoundingClientRect()); // спершу всі заміри, потім рух
+    words.forEach((w, i) => {
+      let tx = 0, ty = 0;
+      if (mouse) {
+        const b = boxes[i], cx = b.left + b.width / 2 - w.x, cy = b.top + b.height / 2 - w.y, dx = mouse.x - cx, dy = mouse.y - cy;
+        const far = Math.hypot(Math.max(0, Math.abs(dx) - b.width / 2), Math.max(0, Math.abs(dy) - b.height / 2));
+        const k = Math.max(0, 1 - far / NEAR), pull = k * k * (3 - 2 * k) * PULL * em;
+        tx = pull * dx / (b.width / 2 + NEAR); ty = pull * dy / (b.height / 2 + NEAR);
+      }
+      const e = 1 - Math.exp(-dt / LAG);
+      w.px += (tx - w.px) * e; w.py += (ty - w.py) * e;
+      w.x = power * (w.px + Math.sin(s * .7 + i * 2.1) * FLOAT * .3 * em);
+      w.y = power * (w.py + Math.sin(s * (1.05 + i * .13) + i * 1.9) * FLOAT * em);
+      w.el.style.translate = `${w.x.toFixed(2)}px ${w.y.toFixed(2)}px`;
+    });
+    raf = requestAnimationFrame(tick);
+  };
+  addEventListener('pointermove', e => { if (e.pointerType === 'mouse') mouse = { x: e.clientX, y: e.clientY }; }, { passive: true });
+  document.documentElement.addEventListener('pointerleave', () => { mouse = null; });
+  new ResizeObserver(() => { em = parseFloat(getComputedStyle(h1).fontSize); }).observe(h1);
+  new IntersectionObserver(([e]) => { // поза екраном не рахуємо
+    cancelAnimationFrame(raf); raf = 0;
+    if (e.isIntersecting) { last = performance.now(); raf = requestAnimationFrame(tick); }
+  }).observe(h1);
 })();
 
 // Стрічки відгуків: пливуть самі, їх можна тягнути пальцем або мишею, з інерцією.
@@ -280,7 +341,7 @@ document.querySelectorAll('.reviews .row').forEach(row => {
   }
 });
 
-// Кнопка «Перевірити на подразники»: м'яч кидають зліва згори, він б'ється об землю біля ніг тренера посередині екрана,
+// Кнопка «Перевірити на подразники»: іконка робить оберт, м'яч кидають зліва з однієї з трьох висот, він б'ється об землю біля ніг тренера посередині екрана,
 // ще кілька разів підстрибує, щоразу нижче, і зникає за правим краєм
 (() => {
   const btn = document.querySelector('.ball-btn');
@@ -293,11 +354,13 @@ document.querySelectorAll('.reviews .row').forEach(row => {
   btn.addEventListener('pointerenter', load);
   btn.addEventListener('focus', load);
   // Фізика в умовних одиницях: висота падіння = 1, прискорення = 1; UNIT — скільки секунд в одиниці часу (менше — швидше)
-  const UNIT = 0.48, THROW = 0.245, HIT_X = 0.51; // THROW — початкова швидкість униз; HIT_X — перший удар, частка ширини екрана
+  const UNIT = 0.48, FALL = 1.19, HIT_X = 0.51; // FALL — час до першого удару; HIT_X — перший удар, частка ширини екрана
+  const FROM = [1, 0.7, 0.4]; // висоти кидка: 1 — верх екрана, 0 — земля
+  let from;
   // Політ — ланцюжок парабол: між ударами діє лише тяжіння, удар забирає частину швидкості, а земля закручує м'яч
-  const throwBall = (width, r) => {
+  const throwBall = (width, r, from) => {
     const arcs = [];
-    let t = 0, x = -r, h = 1, v = -THROW, vx = 0, a = 0, w = 4, hit = 0; // a — кут, w — оберти, hit — сила удару на початку дуги
+    let t = 0, x = -r, h = from, v = FALL / 2 - from / FALL, vx = 0, a = 0, w = 4, hit = 0; // a — кут, w — оберти, hit — сила удару на початку дуги
     while (x < width + r) {
       const dur = v + Math.sqrt(v * v + 2 * h), first = !arcs.length;
       if (first) vx = (HIT_X * width + r) / dur;
@@ -305,7 +368,7 @@ document.querySelectorAll('.reviews .row').forEach(row => {
       const impact = dur - v;
       t += dur; x += vx * dur; a += w * dur; h = 0;
       hit = impact; v = impact * (first ? 0.62 : 0.72); // пружність: більше — вищий відскок
-      vx *= first ? 0.32 : 0.85;
+      vx *= first ? 0.46 / impact : 0.85; // пологий кидок менше гальмує об землю; без цього низький м'яч не докотиться до краю, і цикл не скінчиться
       w = vx / r; // після удару котиться без прослизання
     }
     const s = arcs[arcs.length - 1];
@@ -317,6 +380,10 @@ document.querySelectorAll('.reviews .row').forEach(row => {
   };
   btn.addEventListener('click', () => {
     load();
+    // add: швидкі натискання додають оберти, а не смикають іконку на початок
+    btn.firstElementChild.animate({ rotate: ['0deg', '360deg'] }, { duration: 700, easing: 'ease-out', composite: 'add' });
+    const others = FROM.filter(h => h !== from); // двічі поспіль з одного місця не кидаємо
+    from = others[Math.floor(Math.random() * others.length)];
     const size = Math.max(30, Math.min(54, innerWidth * 0.033)), width = hero.offsetWidth;
     const make = (cls, opacity) => {
       const el = document.createElement('div');
@@ -330,7 +397,7 @@ document.querySelectorAll('.reviews .row').forEach(row => {
     const all = [shadow, ...blur, ball];
     // земля — низ фото; якщо його закриває біжучий рядок (телефон) — верх рядка. 3% — прозорий край картинки
     const floor = Math.min(photo.getBoundingClientRect().bottom, ticker.getBoundingClientRect().top) - hero.getBoundingClientRect().top + size * 0.03;
-    const drop = floor - size, { arcs, end } = throwBall(width, size / 2), start = performance.now();
+    const drop = floor - size, { arcs, end } = throwBall(width, size / 2, from), start = performance.now();
     const put = (el, p) => {
       el.style.transform = `translate3d(${p.x - size / 2}px,${floor - size - p.h * drop}px,0) scale(${1 + p.squash * 0.12},${1 - p.squash * 0.18})`;
       el.firstElementChild.style.transform = `rotate(${p.a}rad)`;
@@ -382,6 +449,42 @@ document.querySelectorAll('.acc').forEach(acc => acc.addEventListener('click', e
     raf = requestAnimationFrame(hold);
   })();
 }));
+
+// «Умови програми» й «Живе в школі, як удома»: фото нахиляється в просторі — край під курсором іде вглиб, при натисканні глибше; на телефоні — під пальцем.
+// Нахил спільний для всіх фото блока (--tilt у style.css), тож зміна фото посеред руху його не збиває
+if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.querySelectorAll('.acc, .rooms').forEach(block => {
+  const HOVER = 8, PRESS = 13, STIFF = 170, DAMP = 17; // найбільший кут, градуси; пружина: менше DAMP — довше погойдується
+  const s = { x: 0, y: 0, vx: 0, vy: 0 };
+  let tx = 0, ty = 0, down = false, raf = 0, last = 0;
+  const step = now => {
+    const dt = Math.min((now - last) / 1000, 1 / 30) / 4; last = now;
+    for (let i = 0; i < 4; i++) {
+      s.vx += (STIFF * (tx - s.x) - DAMP * s.vx) * dt; s.x += s.vx * dt;
+      s.vy += (STIFF * (ty - s.y) - DAMP * s.vy) * dt; s.y += s.vy * dt;
+    }
+    if (Math.abs(tx - s.x) + Math.abs(ty - s.y) + Math.abs(s.vx) + Math.abs(s.vy) < .02) {
+      raf = 0;
+      if (!tx && !ty) block.style.removeProperty('--tilt');
+      return;
+    }
+    const far = 1 - .035 * Math.min(1, Math.hypot(s.x, s.y) / HOVER); // трохи відступає, щоб ближчий край не вилазив за рамку
+    block.style.setProperty('--tilt', `perspective(1100px) rotateX(${s.x.toFixed(2)}deg) rotateY(${s.y.toFixed(2)}deg) scale(${far.toFixed(4)})`);
+    raf = requestAnimationFrame(step);
+  };
+  const aim = e => {
+    const img = block.querySelector('.on img, img.on'), box = img.offsetParent.getBoundingClientRect(); // рамка без нахилу: offset* його не враховує
+    const x = (e.clientX - box.left - img.offsetLeft) / img.offsetWidth * 2 - 1, y = (e.clientY - box.top - img.offsetTop) / img.offsetHeight * 2 - 1;
+    const over = Math.abs(x) <= 1 && Math.abs(y) <= 1 && (e.pointerType === 'mouse' || down), max = down ? PRESS : HOVER;
+    tx = over ? -y * max : 0; ty = over ? x * max : 0;
+    if (!raf) { last = performance.now(); raf = requestAnimationFrame(step); }
+  };
+  const press = on => e => { down = on; aim(e); };
+  block.addEventListener('pointermove', aim);
+  block.addEventListener('pointerdown', press(true));
+  ['pointerup', 'pointercancel'].forEach(t => addEventListener(t, e => { if (down) press(false)(e); }));
+  block.addEventListener('pointerleave', aim);
+  block.addEventListener('dragstart', e => e.preventDefault()); // інакше браузер тягне копію фото
+});
 
 // Заголовок першого екрана й заголовки розділів: літери по черзі виїжджають знизу з розмиття, абзац під заголовком м'яко проявляється. Один раз.
 // Сам текст лишається на місці прозорим, літери — окремий шар поверх: верстка, перенос рядків і читання вголос не змінюються
@@ -468,21 +571,4 @@ document.querySelectorAll('.acc').forEach(acc => acc.addEventListener('click', e
   };
   const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { io.unobserve(e.target); show(e.target); } }), { rootMargin: '0px 0px -6% 0px' });
   document.fonts.ready.then(() => items.forEach(el => io.observe(el)));
-
-  // «Умови програми»: фото виїжджає знизу збоку, нахилене, і вирівнюється. Далі, між пунктами, — звичайна зміна фото
-  const photo = document.querySelector('.acc .on img');
-  if (!photo) return;
-  const st = photo.style, clip = photo.parentElement.style;   // на телефоні цей блок обрізав би нахилені кути
-  const sec = photo.closest('section').style;                 // а кут, що виліз за край екрана, не має розширювати сторінку
-  st.opacity = 0; st.transition = 'none';
-  new IntersectionObserver(([e], self) => {
-    if (!e.isIntersecting) return;
-    self.disconnect();
-    photo.decode().catch(() => {}).then(() => {
-      clip.overflow = 'visible'; sec.overflowX = 'clip';
-      const low = innerWidth > 860 ? 36 : 16;                 // на телефоні під фото одразу текст: не заїжджаємо на нього
-      run(1, (_, k) => { st.opacity = Math.min(1, (1 - k) * 1.3); st.translate = `${12 * k}% ${low * k}%`; st.rotate = `${20 * k}deg`; },
-        () => { st.opacity = st.translate = st.rotate = st.transition = clip.overflow = sec.overflowX = ''; });
-    });
-  }, { threshold: .2 }).observe(photo);
 })();
