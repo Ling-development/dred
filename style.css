@@ -360,6 +360,11 @@ section{padding-block:clamp(96px,13vw,180px)}
 #prices .tariff{padding:26px 24px 32px;grid-row:auto;grid-template-rows:none}
 #prices .tariff-top{margin:-26px -24px 0;padding:18px 24px}
 #prices .tariff>p{margin-top:20px}
+/* рядок ціни нижчий за цифри: ціна велика, а картка не росте */
+#prices .tariff .price{font-size:40px;line-height:.8}
+#prices .tariff .price small{line-height:0}
+#prices .cost .price{margin-top:14px}
+#prices .inc{margin-top:28px}
 #prices .dh,#prices .df,#prices .dbody{padding-inline:22px}
 #prices .df .go{display:block}}
 /* вузькі картки: «Послушание» та кнопки мають уміститися */
@@ -406,6 +411,8 @@ section{padding-block:clamp(96px,13vw,180px)}
 /* рядки рухає main.js покадрово, не CSS-анімація: її Safari заморожує під час прокрутки */
 .row{display:flex;gap:20px;padding-right:20px;width:max-content;will-change:transform}
 .reviews .row{touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none}
+@media (max-width:860px){.reviews .back{display:none}} /* телефон: один ряд з усіма відгуками (main.js) */
+@media (min-width:861px){.reviews .phone-only{display:none}}
 .review{flex:none;width:440px;height:250px;margin:0;background:#fff;color:var(--ink);border-radius:22px;overflow:hidden;display:flex;flex-direction:column}
 .review blockquote{margin:0;padding:26px 30px;font-size:17px;line-height:1.5}
 .who{position:relative;display:flex;align-items:center;gap:12px;margin-top:auto;padding:24px 30px 16px;background:#DDE3F2}

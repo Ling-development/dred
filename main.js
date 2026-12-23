@@ -129,15 +129,16 @@ document.querySelectorAll('details.lang, details.menu').forEach(d => {
 (() => {
   const box = document.querySelector('.rooms');
   if (!box || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const mouse = matchMedia('(hover: hover)'); // на телефоні після дотику :hover лишається на фото, і зміна зупинялась би назавжди
   const swap = () => {
-    if (document.hidden || box.matches(':hover')) return;
+    if (document.hidden || (mouse.matches && box.matches(':hover'))) return;
     const cur = box.querySelector('.on'), next = cur.nextElementSibling || box.firstElementChild;
     next.decode().then(() => { cur.classList.remove('on'); next.classList.add('on'); }, () => {}); // ще не завантажилось — лишаємо поточне
   };
   let timer;
-  // кожні 3 с; перше фото чекає менше на час розчинення (.8 с у style.css), бо воно вже на екрані
+  // кожні 3 с; перше фото чекає менше на час розчинення (.8 с у style.css), бо воно вже на екрані; на телефоні ще менше: його роздивились, поки гортали
   const wait = ms => { timer = setTimeout(() => { swap(); wait(3000); }, ms); };
-  new IntersectionObserver(([e]) => { clearTimeout(timer); if (e.isIntersecting) wait(2200); }, { threshold: .3 }).observe(box);
+  new IntersectionObserver(([e]) => { clearTimeout(timer); if (e.isIntersecting) wait(matchMedia('(max-width: 860px)').matches ? 1000 : 2200); }, { threshold: .3 }).observe(box);
 })();
 
 // «Хто тренує»: тренера обирають свайпом, крапкою або натисканням на сусіда. Порядок підписів і фото однаковий
@@ -401,15 +402,29 @@ if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
 
 // Стрічки відгуків: пливуть самі, їх можна тягнути пальцем або мишею, з інерцією.
 // Рухаємо покадрово (requestAnimationFrame): CSS-анімацію Safari заморожує, поки сторінка прокручується
+// На телефоні ряд один: відгуки з другого йдуть у ньому слідом (на комп'ютері ці копії приховані)
+{
+  const [front, back] = document.querySelectorAll('.reviews .row'), own = front.children.length / 2;
+  // навпаки, щоб два відгуки однієї людини не стояли поруч; друга половина ряду — повтор для безперервного руху
+  const extra = repeat => [...back.children].slice(0, back.children.length / 2).reverse().map(c => {
+    c = c.cloneNode(true);
+    c.classList.add('phone-only');
+    if (repeat) c.setAttribute('aria-hidden', 'true');
+    return c;
+  });
+  front.children[own - 1].after(...extra(false));
+  front.append(...extra(true));
+}
 document.querySelectorAll('.reviews .row').forEach(row => {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return; // стоїть, гортається звичайною прокруткою
   const cards = [...row.children].slice(0, row.children.length / 2); // у розмітці кожна картка є двічі
   const dir = row.classList.contains('back') ? 1 : -1;
   let setW, speed, x = 0; // setW — ширина одного набору карток, на ній рух замикається; speed — px/мс
   const fill = () => {
-    setW = cards.reduce((w, c) => w + c.offsetWidth + 20, 0); // 20 = gap у .row
+    if (!row.offsetWidth) return; // на телефоні другий ряд прихований: ширина 0, і цикл нижче не закінчився б
+    setW = cards.reduce((w, c) => w + (c.offsetWidth && c.offsetWidth + 20), 0); // 20 = gap у .row
     const n = Math.ceil(innerWidth / setW);
-    speed = dir * n * setW / (dir > 0 ? 80000 : 70000);
+    speed = dir * n * setW / (dir > 0 ? 80000 : 70000) * (innerWidth > 860 ? 1 : .7); // на телефоні набір удвічі довший, тож .7 — це в 1,4 раза швидше
     while (row.children.length < cards.length * (n + 1)) {
       const c = row.children[row.children.length - cards.length].cloneNode(true);
       c.setAttribute('aria-hidden', 'true');
@@ -437,12 +452,12 @@ document.querySelectorAll('.reviews .row').forEach(row => {
   let visible = false, running = false, last;
   const tick = now => {
     const dt = Math.min(now - last, 50); last = now;
-    if (!moved) {
+    if (setW && !moved) {
       x += (vel || speed) * dt;
       vel *= Math.pow(0.996, dt); // загасання ≈ за секунду
       if (Math.abs(vel) < 0.02) vel = 0;
     }
-    x = (x % setW - setW) % setW; // завжди від -setW до 0, тож порожнеч не буває
+    if (setW) x = (x % setW - setW) % setW; // завжди від -setW до 0, тож порожнеч не буває
     row.style.transform = `translate3d(${x}px,0,0)`;
     if (visible) requestAnimationFrame(tick); else running = false;
   };
