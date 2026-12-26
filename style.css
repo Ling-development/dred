@@ -340,10 +340,10 @@ section{padding-block:clamp(96px,13vw,180px)}
 #prices .inc li::before{content:"";position:absolute;left:0;top:0;width:22px;height:22px;border-radius:50%;background:var(--muted) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6.500 11.300l3 3 6-6.300'/%3E%3C/svg%3E")}
 #prices .tariff .go{background:var(--night);color:#fff;font-size:19px}
 #prices .tariff>.go{padding-inline:12px;transition:transform .15s,background .3s,color .3s}
-#prices .tariff .go:hover{background:var(--yellow);color:var(--night)}
+@media (hover:hover){#prices .tariff .go:hover{background:var(--yellow);color:var(--night)}}
 #prices .more{display:flex;justify-content:space-between;align-items:center;padding:20px 0 26px;border:0;border-top:1px solid #DCDFEA;background:none;font-weight:700;font-size:16px;text-align:left}
 #prices .more .plus{width:15px;height:15px;transition:transform .3s}
-#prices .tariff:hover .more .plus{transform:rotate(90deg)}
+@media (hover:hover){#prices .tariff:hover .more .plus{transform:rotate(90deg)}}
 /* фокус при відкритті — на вікні, а не на хрестику: інакше навколо нього жовта рамка */
 #prices dialog{cursor:auto;outline:0}
 #prices dialog{width:min(980px,100vw - 32px);max-height:calc(100dvh - 32px);padding:0;border:0;border-radius:var(--r);background:#fff;color:var(--night);overflow:hidden}
@@ -364,6 +364,9 @@ section{padding-block:clamp(96px,13vw,180px)}
 #prices .tariff:hover:not(:has(dialog[open])) .tariff-top{--c:var(--yellow)}
 #prices .tariff:hover:not(:has(dialog[open]))>.go{background:var(--yellow);color:var(--night)}}
 @media (max-width:860px){#prices .tariffs{grid-template-columns:1fr}
+/* на телефоні миші немає: жовтою стає картка посередині екрана (клас ставить main.js) */
+#prices .tariff.lit .tariff-top{--c:var(--yellow)}
+#prices .tariff.lit>.go{background:var(--yellow);color:var(--night)}
 #prices .tariff{padding:26px 24px 32px;grid-row:auto;grid-template-rows:none}
 #prices .tariff-top{margin:-26px -24px 0;padding:18px 24px}
 #prices .tariff>p{margin-top:20px}
@@ -507,7 +510,7 @@ section{padding-block:clamp(96px,13vw,180px)}
   /* «Хто тренує»: фото гортають свайпом, сусіди приглушені по краях; під фото підпис лише одного тренера і крапки (main.js) */
   .coach-photo{--slide:min(62vw,340px);display:flex;align-self:stretch;width:auto;height:min(112vw,560px);aspect-ratio:auto;margin-inline:calc(var(--pad)*-1);padding-inline:calc((100vw - var(--slide))/2);overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scrollbar-width:none;background:var(--glow)}
   .coach-photo::-webkit-scrollbar,.coach-photo::before{display:none}
-  .coach-photo img{flex:0 0 var(--slide);width:var(--slide);height:100%;object-fit:contain;object-position:50% 100%;opacity:.3;transition:opacity .3s;scroll-snap-align:center;scroll-snap-stop:always}
+  .coach-photo img{flex:0 0 var(--slide);width:var(--slide);height:100%;object-fit:contain;object-position:50% 100%;opacity:.3;transition:opacity .3s;will-change:opacity;scroll-snap-align:center;scroll-snap-stop:always} /* will-change: інакше в кінці появи iPhone прибирає окремий шар, і фото підскакує на 4–5 точок */
   .coach-photo .on{opacity:1;transition:opacity .3s}
   .coach .lead{margin:0}
   /* на телефоні заголовок розділу і підпис під ним завжди по центру */

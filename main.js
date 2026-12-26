@@ -724,3 +724,14 @@ document.querySelector('.tariffs')?.addEventListener('click', e => {
   }
   else if (e.target === dialog || e.target.closest('.x, a')) dialog.close();
 });
+
+// Ціни на телефоні: підсвічена картка, що перетинає середину екрана. У проміжку між картками світиться попередня, поза блоком — жодна
+(() => {
+  const grid = document.querySelector('.tariffs');
+  if (!grid) return;
+  const cards = [...grid.querySelectorAll('.tariff')];
+  const io = new IntersectionObserver(es => es.forEach(e => {
+    if (e.target === grid ? !e.isIntersecting : e.isIntersecting) cards.forEach(c => c.classList.toggle('lit', c === e.target));
+  }), { rootMargin: '-50% 0px -49% 0px' });
+  [grid, ...cards].forEach(el => io.observe(el));
+})();
