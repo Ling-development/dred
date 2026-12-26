@@ -306,6 +306,7 @@ if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
 (() => {
   const track = document.querySelector('.ticker-track');
   if (!track) return;
+  const phone = matchMedia('(max-width: 860px)');
   let w, x = 0, last, visible = false, running = false; // w — ширина однієї копії, на ній рух замикається
   const fill = () => {
     w = track.firstElementChild.getBoundingClientRect().width;
@@ -316,7 +317,7 @@ if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
   addEventListener('resize', fill);
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const tick = now => {
-    x = (x - w / 30000 * Math.min(now - last, 50)) % w; last = now; // одна копія за 30 с
+    x = (x - w / (phone.matches ? 23000 : 30000) * Math.min(now - last, 50)) % w; last = now; // одна копія за 30 с, на телефоні за 23
     track.style.transform = `translate3d(${x}px,0,0)`;
     if (visible) requestAnimationFrame(tick); else running = false;
   };

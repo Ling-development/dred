@@ -235,7 +235,7 @@ section{padding-block:clamp(96px,13vw,180px)}
 @media (max-width:860px){.hero>.ticker{padding-bottom:6px}.hero>.hero-cover{margin-top:-6px;z-index:3}}
 .ticker-track{display:flex;width:max-content;padding-block:14px;background:var(--yellow);will-change:transform} /* рухає main.js покадрово: CSS-анімацію Safari заморожує під час прокрутки */
 .ticker p{margin:0;padding-right:.6em;white-space:nowrap;font:700 clamp(15px,1.3vw,19px)/1.2 var(--text);letter-spacing:.02em}
-@media (max-width:860px){.ticker-track{padding-block:10px}.ticker p{font-size:13px}}
+@media (max-width:860px){.ticker-track{padding-block:6px}.ticker p{font-size:13px}}
 .curve-title{margin-top:clamp(64px,7vw,112px);padding-inline:var(--pad)}
 
 /* «Наша школа»: стрічка фото за зонами (main.js). */
