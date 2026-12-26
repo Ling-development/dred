@@ -446,6 +446,31 @@ section{padding-block:clamp(96px,13vw,180px)}
 .contact-list span{flex-basis:100%;margin-top:12px} /* окремим рядком під контактами */
 .light .contact-list a{color:var(--ink)} /* жовтий текст на світлому не читається */
 .light .contact-list{color:var(--muted)}
+@media (min-width:861px){.contact .phone-only,.visit,.sign-bar{display:none}}
+@media (max-width:860px){
+  .contact:has(.call) .actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:36px}
+  .contact:has(.call) .btn{width:auto;gap:8px;padding-inline:8px}
+  .contact .call{grid-column:1/-1;padding-block:22px;background:var(--yellow);border-color:transparent}
+  .light .call:hover{background:var(--yellow);color:var(--night)}
+  .contact .btn svg{flex:none;width:20px;height:20px}
+  .contact:has(.call) .contact-list{margin-top:28px}
+  .contact:has(.call) .contact-list a{display:none} /* номер — у кнопці, пошта — біля карти */
+  .contact:has(.call) .contact-list span{margin-top:0}
+  .visit-card{border-radius:var(--r);overflow:hidden;background:#fff;color:var(--ink)}
+  .visit-card iframe{display:block;width:100%;height:300px;border:0;background:#DDE3F2}
+  .visit-info{padding:24px}
+  .visit-info p{margin:0;font-weight:700;line-height:1.4}
+  .visit-info p+p{margin-top:14px;padding-top:14px;border-top:1px solid #DDE3F2}
+  .visit-info small{display:block;margin-bottom:2px;font-size:15px;font-weight:300;color:var(--muted)}
+  .visit-info p a{text-decoration:none}
+  .visit-info .btn{display:flex;margin-top:24px;background:var(--night);color:#fff}
+  /* нижче за шапку (10), щоб відкрите меню її закривало */
+  .sign-bar{position:fixed;z-index:9;left:var(--pad);right:var(--pad);bottom:calc(14px + env(safe-area-inset-bottom));transform:translateY(calc(100% + 40px));visibility:hidden;transition:transform .35s cubic-bezier(.2,.8,.2,1),visibility 0s .35s}
+  .sign-bar.on{transform:none;visibility:visible;transition-delay:0s}
+  /* жовтий градієнтом: з background-color Safari фарбує в жовтий і свою нижню панель */
+  .sign-bar .btn{display:flex;background:linear-gradient(var(--yellow),var(--yellow)) border-box;box-shadow:0 8px 24px rgba(22,26,48,.28)}
+}
+@media (max-width:860px) and (prefers-reduced-motion:reduce){.sign-bar{transition:none}}
 .foot{background:var(--night);color:#7E84A3;font-size:14px;border-top:1px solid var(--night-2)}
 .foot .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:16px;padding-block:28px}
 .foot a{text-decoration:none}

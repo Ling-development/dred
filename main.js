@@ -6,20 +6,21 @@ const BASE = document.currentScript.src.replace(/[^/]*$/, ''); // папка с�
   ['wheel', 'touchstart', 'pointerdown', 'keydown'].forEach(n => addEventListener(n, stop, { passive: true })); // людина взялася сама — не заважаємо
   document.addEventListener('click', e => {
     const a = e.target.closest('a[href^="#"]');
-    if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     const el = a.hash ? document.getElementById(a.hash.slice(1)) : document.documentElement;
     if (!el) return;
     e.preventDefault(); stop();
-    history.pushState(null, '', a.hash || '#'); // до руху: «Назад» поверне на це саме місце
+    const clean = location.pathname + location.search; // без #розділу: інакше закладка відкриє сайт посередині
+    history.pushState(null, '', clean); // до руху: «Назад» поверне на це саме місце
     const from = scrollY, t0 = performance.now();
     // ціль рахуємо щокадру: сторінка під час руху може трохи змінити висоту
     const goal = () => Math.min(el.getBoundingClientRect().top + scrollY, document.documentElement.scrollHeight - innerHeight);
-    const time = Math.min(1500, 23 * Math.sqrt(Math.abs(goal() - from)));
+    const time = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : Math.min(1500, 23 * Math.sqrt(Math.abs(goal() - from)));
     const step = now => {
       const k = time ? Math.min(1, Math.max(0, now - t0) / time) : 1;
       scrollTo({ top: from + (goal() - from) * k * k * (3 - 2 * k), behavior: 'instant' });
       if (k < 1) raf = requestAnimationFrame(step);
-      else { raf = 0; location.replace(a.hash || '#'); } // уже на місці: лише переносить туди фокус клавіатури
+      else { raf = 0; location.replace(a.hash || '#'); history.replaceState(null, '', clean); } // уже на місці: лише переносить туди фокус клавіатури
     };
     raf = requestAnimationFrame(step);
   });
@@ -722,3 +723,15 @@ document.querySelector('.tariffs')?.addEventListener('click', e => {
   }
   else if (e.target === dialog || e.target.closest('.x, a')) dialog.close();
 });
+
+// Телефон: кнопка запису внизу екрана. Ховається там, де своя кнопка вже на екрані: перший екран, ціни, контакти, карта
+(() => {
+  const bar = document.querySelector('.sign-bar');
+  if (!bar) return;
+  const seen = new Set();
+  const io = new IntersectionObserver(es => {
+    es.forEach(e => seen[e.isIntersecting ? 'add' : 'delete'](e.target));
+    bar.classList.toggle('on', !seen.size);
+  }, { rootMargin: '-80px 0px' }); // смужка в 80 px під шапкою і над кнопкою не рахується
+  document.querySelectorAll('.hero-grid, #prices, #contact, #visit, .foot').forEach(el => io.observe(el));
+})();
