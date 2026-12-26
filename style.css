@@ -69,11 +69,12 @@ section{padding-block:clamp(96px,13vw,180px)}
 .actions{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
 
 /* шапка */
-.top{position:sticky;top:0;z-index:10;background:rgba(22,26,48,.86);backdrop-filter:blur(10px);color:#fff}
+.top{position:sticky;top:0;z-index:10;background:var(--night);color:#fff}
 .top .wrap{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding-block:14px}
 .top nav{display:flex;gap:30px;font-weight:500;font-size:15px}
 .top nav a{text-decoration:none;color:var(--soft)}
 .top nav a:hover{color:#fff}
+@media (min-width:861px) and (max-width:920px){.top .wrap>nav{gap:18px}}
 .top-right{display:flex;gap:18px;align-items:center;justify-self:end;font-weight:700;font-size:15px}
 .top-right a{text-decoration:none}
 .top .btn{padding:11px 20px;font-size:15px}
@@ -324,7 +325,8 @@ section{padding-block:clamp(96px,13vw,180px)}
 #prices .go{text-align:center}
 #prices .tariffs{display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
 #prices .tariff{background:#fff;color:var(--night);border-radius:var(--r);padding:32px;cursor:var(--paw);display:grid;grid-row:span 6;grid-template-rows:subgrid;row-gap:0;align-content:start}
-#prices .tariff-top{--c:#C3CBE3;display:flex;justify-content:space-between;align-items:center;gap:16px;margin:-32px -32px 0;padding:22px 32px;background:var(--c);border-radius:var(--r) var(--r) 0 0} /* --c — ще й колір вирізів в іконці */
+@property --c{syntax:"<color>";inherits:true;initial-value:#C3CBE3} /* щоб шапка й вирізи в іконці перефарбовувались разом і плавно */
+#prices .tariff-top{--c:#C3CBE3;transition:--c .3s;display:flex;justify-content:space-between;align-items:center;gap:16px;margin:-32px -32px 0;padding:22px 32px;background:var(--c);border-radius:var(--r) var(--r) 0 0} /* --c — ще й колір вирізів в іконці */
 #prices .ico{flex:none;width:44px;height:56px;display:grid;place-items:center}
 #prices .ico svg{width:44px;height:44px;fill:currentColor}
 #prices .tariff>p{margin-top:24px;color:var(--muted);line-height:1.6}
@@ -337,8 +339,8 @@ section{padding-block:clamp(96px,13vw,180px)}
 #prices .inc li{position:relative;color:var(--muted);padding-left:34px}
 #prices .inc li::before{content:"";position:absolute;left:0;top:0;width:22px;height:22px;border-radius:50%;background:var(--muted) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22' fill='none' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6.500 11.300l3 3 6-6.300'/%3E%3C/svg%3E")}
 #prices .tariff .go{background:var(--night);color:#fff;font-size:19px}
-#prices .tariff>.go{padding-inline:12px}
-#prices .tariff .go:hover{background:var(--yellow);border-color:var(--yellow);color:var(--night)}
+#prices .tariff>.go{padding-inline:12px;transition:transform .15s,background .3s,color .3s}
+#prices .tariff .go:hover{background:var(--yellow);color:var(--night)}
 #prices .more{display:flex;justify-content:space-between;align-items:center;padding:20px 0 26px;border:0;border-top:1px solid #DCDFEA;background:none;font-weight:700;font-size:16px;text-align:left}
 #prices .more .plus{width:15px;height:15px;transition:transform .3s}
 #prices .tariff:hover .more .plus{transform:rotate(90deg)}
@@ -355,7 +357,12 @@ section{padding-block:clamp(96px,13vw,180px)}
 #prices .df{padding:18px 32px;border-top:1px solid #DCDFEA}
 #prices .df .go{display:inline-block}
 #prices .tariff{transition:translate .3s cubic-bezier(.2,.8,.3,1),box-shadow .3s}
-@media (hover:hover){#prices .tariff:hover:not(:has(dialog[open])){translate:0 -10px;box-shadow:0 28px 56px -20px rgba(74,98,214,.5)}}
+@media (hover:hover){#prices .tariff:hover:not(:has(dialog[open])){translate:0 -10px;box-shadow:0 28px 56px -20px rgba(74,98,214,.5)}
+/* невидима смужка під піднятою карткою і кнопкою: інакше край тікає з-під миші й усе блимає */
+#prices :is(.tariff,.tariff>.go){position:relative}
+#prices :is(.tariff:not(:has(dialog[open])),.tariff>.go):hover::after{content:"";position:absolute;inset:100% 0 auto;height:12px}
+#prices .tariff:hover:not(:has(dialog[open])) .tariff-top{--c:var(--yellow)}
+#prices .tariff:hover:not(:has(dialog[open]))>.go{background:var(--yellow);color:var(--night)}}
 @media (max-width:860px){#prices .tariffs{grid-template-columns:1fr}
 #prices .tariff{padding:26px 24px 32px;grid-row:auto;grid-template-rows:none}
 #prices .tariff-top{margin:-26px -24px 0;padding:18px 24px}
@@ -439,36 +446,40 @@ section{padding-block:clamp(96px,13vw,180px)}
 .faq details p{padding-bottom:24px;color:var(--muted);max-width:44em}
 
 /* контакти */
-@media (max-width:359px){:lang(ru) .contact .h2{font-size:29px}} /* «Расскажите» ширше за екран 320 */
 .contact .actions{margin-top:48px}
-.contact-list{display:flex;flex-wrap:wrap;justify-content:center;gap:12px 40px;margin-top:56px;color:var(--soft)}
-.contact-list a{color:#fff;font-weight:500;text-decoration:none}
-.contact-list span{flex-basis:100%;margin-top:12px} /* окремим рядком під контактами */
-.light .contact-list a{color:var(--ink)} /* жовтий текст на світлому не читається */
-.light .contact-list{color:var(--muted)}
-@media (min-width:861px){.contact .phone-only,.visit,.sign-bar{display:none}}
+/* карта з адресою */
+.contact:has(.visit-card){padding-bottom:0}
+.visit-card{position:relative;margin-top:48px;color:var(--ink);text-align:left}
+.visit-map{overflow:hidden;height:600px;background:#DDE3F2}
+.visit-map iframe{display:block;width:100%;height:760px;margin-top:-160px;border:0} /* верх з табличкою Google зрізано: адреса вже в картці */
+.visit-info{position:absolute;z-index:1;top:60px;left:max(var(--pad),calc(50% - 620px));box-sizing:border-box;width:400px;padding:36px;border-radius:var(--r);background:#fff;box-shadow:0 18px 50px rgba(22,26,48,.18)}
+.visit-info p{margin:16px 0 0;font-weight:700;line-height:1.4}
+.visit-info .visit-adr{margin:0 0 22px;font:700 26px/1.15 var(--display);letter-spacing:-.02em}
+.visit-info small{display:block;margin-bottom:2px;font-size:15px;font-weight:300;color:var(--muted)}
+.visit-info p a{text-decoration:none}
+.visit-info .btn{display:flex;margin-top:26px;background:var(--night);color:#fff}
+@media (max-width:1000px){.visit-info{width:340px;padding:28px}} /* вужча, щоб не закривала мітку на карті */
+@media (min-width:861px){
+  .contact .phone-only,.sign-bar{display:none}
+}
 @media (max-width:860px){
+  .contact .lead br{display:none}
   .contact:has(.call) .actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:36px}
-  .contact:has(.call) .btn{width:auto;gap:8px;padding-inline:8px}
+  .contact:has(.call) .actions .btn{width:auto;gap:8px;padding-inline:8px}
   .contact .call{grid-column:1/-1;padding-block:22px;background:var(--yellow);border-color:transparent}
   .light .call:hover{background:var(--yellow);color:var(--night)}
   .contact .btn svg{flex:none;width:20px;height:20px}
-  .contact:has(.call) .contact-list{margin-top:28px}
-  .contact:has(.call) .contact-list a{display:none} /* номер — у кнопці, пошта — біля карти */
-  .contact:has(.call) .contact-list span{margin-top:0}
-  .visit-card{border-radius:var(--r);overflow:hidden;background:#fff;color:var(--ink)}
-  .visit-card iframe{display:block;width:100%;height:300px;border:0;background:#DDE3F2}
-  .visit-info{padding:24px}
-  .visit-info p{margin:0;font-weight:700;line-height:1.4}
-  .visit-info p+p{margin-top:14px;padding-top:14px;border-top:1px solid #DDE3F2}
-  .visit-info small{display:block;margin-bottom:2px;font-size:15px;font-weight:300;color:var(--muted)}
-  .visit-info p a{text-decoration:none}
-  .visit-info .btn{display:flex;margin-top:24px;background:var(--night);color:#fff}
+  .visit-card{margin-top:28px}
+  .visit-info{position:relative;top:0;left:0;width:auto;margin:0 var(--pad) -56px;padding:26px 24px 24px}
+  .visit-info .visit-adr{font-size:clamp(20px,6.7vw,26px)}
+  .visit-map{height:400px}
+  .visit-map iframe{height:480px;margin-top:-80px}
+  .visit-info .visit-tel{display:none} /* номер — на жовтій кнопці */
   /* нижче за шапку (10), щоб відкрите меню її закривало */
-  .sign-bar{position:fixed;z-index:9;left:var(--pad);right:var(--pad);bottom:calc(14px + env(safe-area-inset-bottom));transform:translateY(calc(100% + 40px));visibility:hidden;transition:transform .35s cubic-bezier(.2,.8,.2,1),visibility 0s .35s}
-  .sign-bar.on{transform:none;visibility:visible;transition-delay:0s}
-  /* жовтий градієнтом: з background-color Safari фарбує в жовтий і свою нижню панель */
-  .sign-bar .btn{display:flex;background:linear-gradient(var(--yellow),var(--yellow)) border-box;box-shadow:0 8px 24px rgba(22,26,48,.28)}
+  /* з'являється на місці, а не виїжджає знизу: Safari запам'ятовує колір того, що торкнулося краю екрана, і фарбує ним свою нижню панель */
+  .sign-bar{position:fixed;z-index:9;left:var(--pad);right:var(--pad);bottom:calc(14px + env(safe-area-inset-bottom));opacity:0;scale:.94;visibility:hidden;transition:opacity .25s,scale .35s cubic-bezier(.2,.8,.2,1),visibility 0s .35s}
+  .sign-bar.on{opacity:1;scale:1;visibility:visible;transition-delay:0s}
+  .sign-bar .btn{display:flex;box-shadow:0 8px 24px rgba(22,26,48,.28)}
 }
 @media (max-width:860px) and (prefers-reduced-motion:reduce){.sign-bar{transition:none}}
 .foot{background:var(--night);color:#7E84A3;font-size:14px;border-top:1px solid var(--night-2)}

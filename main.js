@@ -668,12 +668,12 @@ if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.querySelec
     requestAnimationFrame(step);
   };
   // покадрово, а не CSS-анімацією: її Safari заморожує під час прокрутки
-  const run = (n, paint, done) => {
+  const run = (n, paint, done, time = TIME) => {
     const gap = Math.min(GAP, MAX / n), t0 = performance.now();
     const step = now => {
       let busy = false;
       for (let i = 0; i < n; i++) {
-        const p = Math.max(0, Math.min(1, (now - t0 - i * gap) / TIME));
+        const p = Math.max(0, Math.min(1, (now - t0 - i * gap) / time));
         if (p < 1) busy = true;
         paint(i, (1 - p) ** 3);              // 1 → 0: скільки ще лишилось
       }
@@ -682,17 +682,18 @@ if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.querySelec
     requestAnimationFrame(step);
   };
   // Кнопки першого екрана й іконки соцмереж під ними: одна за одною піднімаються на своє місце, щойно впала плашка
-  const lift = (btns, delay) => btns.forEach((b, i) => {
+  const lift = (btns, delay, gap, time) => btns.forEach((b, i) => {
     b.style.opacity = 0;
-    setTimeout(() => run(1, (_, k) => { b.style.opacity = 1 - k; b.style.translate = `0 ${44 * k}px`; }, () => { b.style.opacity = b.style.translate = ''; }), delay + i * 160);
+    setTimeout(() => run(1, (_, k) => { b.style.opacity = 1 - k; b.style.translate = `0 ${44 * k}px`; }, () => { b.style.opacity = b.style.translate = ''; }, time), delay + i * gap);
   });
   const show = el => {
     if (el.tagName === 'H1') {
       const late = getComputedStyle(el).opacity === '1'; // шрифти вантажились понад 3 с, заголовок уже показала страховка в style.css
-      const btns = document.querySelectorAll('.hero .actions .btn, .hero .socials a');
-      [el, ...btns].forEach(x => x.classList.add('on'));
+      const btns = document.querySelectorAll('.hero .actions .btn'), icons = document.querySelectorAll('.hero .socials a');
+      [el, ...btns, ...icons].forEach(x => x.classList.add('on'));
       if (late) { el.classList.remove('wait'); return; }
-      lift(btns, 1020);
+      lift(btns, 1020, 160);
+      lift(icons, 1280, 60, 500); // іконки швидше за кнопки
     }
     if (el.matches('.lead')) {
       el.style.opacity = 0; el.classList.remove('wait');
@@ -724,7 +725,7 @@ document.querySelector('.tariffs')?.addEventListener('click', e => {
   else if (e.target === dialog || e.target.closest('.x, a')) dialog.close();
 });
 
-// Телефон: кнопка запису внизу екрана. Ховається там, де своя кнопка вже на екрані: перший екран, ціни, контакти, карта
+// Телефон: кнопка запису внизу екрана. Ховається там, де своя кнопка вже на екрані: перший екран, ціни, контакти з картою
 (() => {
   const bar = document.querySelector('.sign-bar');
   if (!bar) return;
@@ -733,5 +734,5 @@ document.querySelector('.tariffs')?.addEventListener('click', e => {
     es.forEach(e => seen[e.isIntersecting ? 'add' : 'delete'](e.target));
     bar.classList.toggle('on', !seen.size);
   }, { rootMargin: '-80px 0px' }); // смужка в 80 px під шапкою і над кнопкою не рахується
-  document.querySelectorAll('.hero-grid, #prices, #contact, #visit, .foot').forEach(el => io.observe(el));
+  document.querySelectorAll('.hero-grid, #prices, #contact, .foot').forEach(el => io.observe(el));
 })();
