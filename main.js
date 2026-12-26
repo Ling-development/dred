@@ -770,7 +770,7 @@ document.querySelector('.tariffs')?.addEventListener('click', e => {
   const draw = () => {
     const phone = matchMedia('(max-width: 860px)').matches, school = [30.186701, 50.522994], pin = document.createElement('div');
     const map = new maplibregl.Map({
-      container: box, style, center: school, zoom: phone ? 13 : 14, minZoom: 10, maxZoom: 18,
+      container: box, style, center: school, zoom: phone ? 12.08 : 14, minZoom: 10, maxZoom: 18,
       cooperativeGestures: true, dragRotate: false, pitchWithRotate: false, touchPitch: false, attributionControl: { compact: false },
       locale: {
         'Map.Title': box.getAttribute('aria-label'), 'Marker.Title': box.getAttribute('aria-label'),

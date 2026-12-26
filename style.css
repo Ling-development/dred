@@ -118,10 +118,10 @@ section{padding-block:clamp(96px,13vw,180px)}
 .menu-panel nav a:nth-child(5){animation-delay:.16s}
 @keyframes menu-item{from{opacity:0;transform:translateY(18px)}}
 @media (max-height:700px){.menu-panel nav a{padding-block:8px}} /* низький екран: щоб меню вмістилося без прокрутки */
-.menu-phone{display:flex;align-items:center;justify-content:center;height:66px;border-radius:999px;background:var(--yellow);color:var(--night);font:700 24px/1 var(--text);white-space:nowrap}
+.menu-phone{display:flex;align-items:center;justify-content:center;height:53px;border-radius:999px;background:var(--yellow);color:var(--night);font:700 20px/1 var(--text);white-space:nowrap}
 .menu-phone:hover{background:#fff}
 .top-social{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
-.top-social a{height:56px;display:grid;place-items:center;color:#fff;border:1.5px solid #3A4064;border-radius:999px}
+.top-social a{height:53px;display:grid;place-items:center;color:#fff;border:1.5px solid #3A4064;border-radius:999px}
 .top-social svg{width:24px;height:24px}
 @media (hover:hover){.top-social a:hover{border-color:var(--yellow);color:var(--yellow)}}
 .menu-langs{list-style:none;margin:8px 0 0;padding:4px;display:flex;border-radius:999px;background:var(--night-2)}
@@ -363,7 +363,8 @@ section{padding-block:clamp(96px,13vw,180px)}
 #prices :is(.tariff:not(:has(dialog[open])),.tariff>.go):hover::after{content:"";position:absolute;inset:100% 0 auto;height:12px}
 #prices .tariff:hover:not(:has(dialog[open])) .tariff-top{--c:var(--yellow)}
 #prices .tariff:hover:not(:has(dialog[open]))>.go{background:var(--yellow);color:var(--night)}}
-@media (max-width:860px){#prices .tariffs{grid-template-columns:1fr}
+@media (max-width:860px){#prices .tariff .go{padding-block:17px;font-size:15px} /* 53px, як усі кнопки на телефоні */
+#prices .tariffs{grid-template-columns:1fr}
 /* на телефоні миші немає: жовтою стає картка посередині екрана (клас ставить main.js) */
 #prices .tariff.lit .tariff-top{--c:var(--yellow)}
 #prices .tariff.lit>.go{background:var(--yellow);color:var(--night)}
@@ -480,15 +481,15 @@ section{padding-block:clamp(96px,13vw,180px)}
 @media (max-width:860px){
   .contact .lead br{display:none}
   .contact:has(.call) .actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:36px}
-  .contact:has(.call) .actions .btn{width:auto;gap:8px;padding-inline:8px}
-  .contact .call{grid-column:1/-1;padding-block:22px}
+  .contact:has(.call) .actions .btn{box-sizing:border-box;width:auto;height:53px;gap:8px;padding:0 8px;font-size:15px} /* висота і текст — як у кнопок першого екрана */
+  .contact .call{grid-column:1/-1}
   .contact .actions .btn:active{background:var(--yellow);color:var(--night)} /* миші немає: жовта під пальцем */
   /* жовта картка, під нею карта */
   .visit-card{margin:28px var(--pad) 0;overflow:hidden;border-radius:var(--r)}
   .visit-info{position:static;translate:none;width:auto;padding:28px 24px 24px;border-radius:0;box-shadow:none}
   .visit-info .visit-adr{margin-bottom:22px;font-size:clamp(19px,6.1vw,28px)}
   .visit-info p{margin-top:12px}
-  .visit-info .btn{margin-top:26px;padding-inline:12px}
+  .visit-info .btn{box-sizing:border-box;height:53px;margin-top:26px;padding:0 12px;font-size:15px}
   .visit-info .visit-tel{display:none} /* номер — на кнопці дзвінка */
   .visit-map{height:330px}
   .map-pin{width:40px;height:53px}
@@ -503,6 +504,7 @@ section{padding-block:clamp(96px,13vw,180px)}
 }
 @media (max-width:860px){
   .top .wrap{grid-template-columns:auto 1fr}
+  .hero .actions .btn{box-sizing:border-box;height:53px;padding-block:0;font-size:15px} /* 53px — висота всіх кнопок на телефоні */
   .top .wrap>nav{display:none}
   .top-right :is(.phone,.btn),.top-right>.lang{display:none} /* номер і мови — в меню */
   .menu{display:block}
@@ -545,7 +547,7 @@ section{padding-block:clamp(96px,13vw,180px)}
   .actions .btn{width:100%}
   /* перший екран: дві однакові кнопки в ряд, щоб тренера із собакою було видно вище; довгий хвіст напису ховаємо */
   .hero .actions{flex-wrap:nowrap;gap:8px;margin-top:34px}
-  .hero .actions .btn{flex:1 1 0;min-width:0;padding:17px 4px;font-size:min(15px,4.2vw);white-space:nowrap}
+  .hero .actions .btn{flex:1 1 0;min-width:0;padding-inline:4px;font-size:min(15px,4.2vw);white-space:nowrap}
   .hero .actions .long{display:none}
   .hero-grid{row-gap:14px}
   .hero .socials{display:none}
