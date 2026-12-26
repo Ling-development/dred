@@ -725,6 +725,16 @@ document.querySelector('.tariffs')?.addEventListener('click', e => {
   else if (e.target === dialog || e.target.closest('.x, a')) dialog.close();
 });
 
+// Політика й оферта: посилання внизу сторінки відкривають вікно. Без скрипта і в новій вкладці — окрема сторінка
+document.addEventListener('click', e => {
+  const link = e.target.closest('[data-win]'), dialog = e.target.closest('#legal dialog');
+  if (link && !e.metaKey && !e.ctrlKey && !e.shiftKey) {
+    const next = document.getElementById(link.dataset.win);
+    e.preventDefault(); next.showModal(); next.focus();
+  }
+  else if (dialog && (e.target === dialog || e.target.closest('.x'))) dialog.close();
+});
+
 // Ціни на телефоні: підсвічена картка, що перетинає середину екрана. У проміжку між картками світиться попередня, поза блоком — жодна
 (() => {
   const grid = document.querySelector('.tariffs');
