@@ -450,33 +450,39 @@ section{padding-block:clamp(96px,13vw,180px)}
 
 /* контакти */
 .contact .actions{margin-top:48px}
+.contact .btn svg{flex:none;width:20px;height:20px}
+.contact .actions .btn{background:var(--night);border-color:transparent;color:#fff}
 /* карта з адресою */
 .visit-card{position:relative;margin-top:48px;color:var(--night);text-align:left}
-.visit-info{position:absolute;z-index:1;top:50%;translate:0 -50%;left:max(var(--pad),calc(50% - 620px));box-sizing:border-box;width:440px;padding:40px;border-radius:var(--r);background:var(--yellow);box-shadow:0 24px 60px rgba(10,13,30,.45)}
+.visit-info{position:absolute;z-index:1;top:50%;translate:0 -50%;left:40px;box-sizing:border-box;width:440px;padding:40px;border-radius:var(--r);background:var(--yellow);box-shadow:0 24px 60px rgba(10,13,30,.45)}
 .visit-info p{margin:16px 0 0;font-weight:700;line-height:1.4}
-.visit-info .visit-adr{margin:0 0 24px;font:900 29px/1.05 var(--display);text-transform:uppercase;letter-spacing:-.03em}
+.visit-info .visit-adr{margin:0 0 24px;font:900 29px/1.15 var(--display);letter-spacing:-.03em}
 .visit-info small{display:block;margin-bottom:2px;font-size:15px;font-weight:300}
 .visit-info p a{text-decoration:none}
 .visit-info .btn{display:flex;margin-top:28px;background:var(--night);color:#fff}
-/* карта Google без її мітки, перефарбована й нерухома. Верх рамки з кнопкою Google зрізано, мітка своя, посередині.
-   Центр карти в src узято трохи північніше школи (50.522994, 30.186701) під цей зріз.
-   На великій рамці Google наближає карту вдвічі: школа нижче центру рамки на 122px, на телефоні на 61px, тому зріз 192px і 70px */
-.visit-map{position:relative;isolation:isolate;overflow:hidden;height:760px;background:var(--night-2)}
-.visit-map iframe{display:block;width:100%;height:calc(100% + 192px);margin-top:-192px;border:0;filter:grayscale(1) invert(1) brightness(1.5) contrast(.85);pointer-events:none}
-.visit-map::before,.visit-map::after{content:"";position:absolute;z-index:1;pointer-events:none}
-.visit-map::before{inset:0;background:#3B4468;mix-blend-mode:color}
-.visit-map::after{left:50%;top:calc(50% + 26px);width:56px;height:74px;translate:-50% -100%;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 58'%3E%3Cpath fill='%23FFEC00' d='M22 58C16 44 0 38 0 22a22 22 0 0 1 44 0c0 16-16 22-22 36z'/%3E%3Ccircle cx='22' cy='22' r='8' fill='%23161A30'/%3E%3C/svg%3E") center/contain no-repeat}
-@media (max-width:1180px){.visit-info{width:340px;padding:28px}.visit-info .visit-adr{font-size:23px}} /* вужча, щоб не закривала мітку на карті */
+/* карту малює main.js (MapLibre, OpenFreeMap), кольори теж там. Доки не завантажилась, видно синій фон */
+.visit-map{position:relative;isolation:isolate;overflow:hidden;height:620px;background:#182145}
+.map-pin{width:56px;height:74px;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 58'%3E%3Cpath fill='%23FFEC00' d='M22 58C16 44 0 38 0 22a22 22 0 0 1 44 0c0 16-16 22-22 36z'/%3E%3Ccircle cx='22' cy='22' r='8' fill='%23161A30'/%3E%3C/svg%3E") center/contain no-repeat}
+.visit-map .maplibregl-ctrl.maplibregl-ctrl-attrib{background:none;font:300 11px/1.8 var(--text)}
+.visit-map .maplibregl-ctrl.maplibregl-ctrl-attrib :is(a,div){color:var(--soft)}
+.visit-map .maplibregl-cooperative-gesture-screen{padding:24px;font:500 17px/1.4 var(--text);text-align:center}
+@media (hover:hover){.visit-map .maplibregl-cooperative-gesture-screen{display:none}} /* підказка про два пальці — лише для телефона */
+@media (max-width:1180px){.visit-info{left:20px;width:320px;padding:28px}.visit-info .visit-adr{font-size:23px}} /* вужча, щоб не закривала мітку на карті */
 @media (min-width:861px){
   .contact .phone-only{display:none}
-  .contact:has(.visit-card){padding-bottom:0}
+  .contact .actions .btn{box-sizing:border-box;width:190px;gap:10px;padding-inline:12px}
+  .contact .actions .btn:hover{transform:none;background:var(--yellow);color:var(--night)} /* без підйому: біля краю кнопка блимала б */
+  .contact:has(.visit-card){padding-block:120px}
+  .visit-card{width:min(1240px,100% - 2*var(--pad));margin:72px auto 0} /* карта — картка у світлому блоці: від краю до краю вона затискала контакти між двома синіми */
+  .visit-map{border-radius:var(--r)}
+  .visit-map .maplibregl-ctrl.maplibregl-ctrl-attrib{padding:2px 24px 4px 10px;border-radius:10px 0 0;background:#182145} /* тло, щоб назви з карти не лізли під рядок */
 }
 @media (max-width:860px){
   .contact .lead br{display:none}
   .contact:has(.call) .actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:36px}
   .contact:has(.call) .actions .btn{width:auto;gap:8px;padding-inline:8px}
-  .contact .call{grid-column:1/-1;padding-block:22px;background:var(--night);border-color:transparent;color:#fff}
-  .contact .btn svg{flex:none;width:20px;height:20px}
+  .contact .call{grid-column:1/-1;padding-block:22px}
+  .contact .actions .btn:active{background:var(--yellow);color:var(--night)} /* миші немає: жовта під пальцем */
   /* жовта картка, під нею карта */
   .visit-card{margin:28px var(--pad) 0;overflow:hidden;border-radius:var(--r)}
   .visit-info{position:static;translate:none;width:auto;padding:28px 24px 24px;border-radius:0;box-shadow:none}
@@ -485,8 +491,8 @@ section{padding-block:clamp(96px,13vw,180px)}
   .visit-info .btn{margin-top:26px;padding-inline:12px}
   .visit-info .visit-tel{display:none} /* номер — на кнопці дзвінка */
   .visit-map{height:330px}
-  .visit-map iframe{height:calc(100% + 70px);margin-top:-70px}
-  .visit-map::after{width:40px;height:53px}
+  .map-pin{width:40px;height:53px}
+  .visit-map .maplibregl-ctrl.maplibregl-ctrl-attrib{padding:0 22px 4px 0;font-size:10px}
 }
 .foot{background:var(--night);color:#7E84A3;font-size:14px;border-top:1px solid var(--night-2)}
 .foot .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:16px;padding-block:28px}
@@ -498,7 +504,8 @@ section{padding-block:clamp(96px,13vw,180px)}
 @media (max-width:860px){
   .top .wrap{grid-template-columns:auto 1fr}
   .top .wrap>nav{display:none}
-  .top-right .phone{display:none}
+  .top-right :is(.phone,.btn),.top-right>.lang{display:none} /* номер і мови — в меню */
+  .menu{display:block}
   /* «Живе в школі»: заголовок і підпис, тоді фото, тоді перелік */
   .split{grid-template-columns:1fr;row-gap:0}
   .split>:last-child{display:contents}
@@ -541,11 +548,8 @@ section{padding-block:clamp(96px,13vw,180px)}
   .hero .actions .btn{flex:1 1 0;min-width:0;padding:17px 4px;font-size:min(15px,4.2vw);white-space:nowrap}
   .hero .actions .long{display:none}
   .hero-grid{row-gap:14px}
-  .top-right>.lang,.top-right>.btn{display:none}
-  .top-right{gap:6px}
   .hero .socials{display:none}
   .hero{padding-top:22px}
-  .menu{display:block}
 }
 @media (prefers-reduced-motion:reduce){
   .tour-tabs::before,.coach-photo img,.coach-photo .on,.coach-dots button::before,.acc :is(.item,.body,.txt,img,button),.acc .on :is(.txt,img){transition:none}

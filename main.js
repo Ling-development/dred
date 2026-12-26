@@ -735,3 +735,72 @@ document.querySelector('.tariffs')?.addEventListener('click', e => {
   }), { rootMargin: '-50% 0px -49% 0px' });
   [grid, ...cards].forEach(el => io.observe(el));
 })();
+
+// Карта в контактах: MapLibre малює безплатну OpenFreeMap (ключ не потрібен) у кольорах сайту. Вантажиться, коли до неї лишився екран.
+// Комп'ютер: тягнути мишею, коліщатко гортає сторінку. Телефон: карту рухають два пальці, один гортає сторінку
+(() => {
+  const box = document.querySelector('.visit-map');
+  if (!box) return;
+  // кольори зняті з погодженої нерухомої карти
+  const LAND='#182145', GREEN='#1E274B', WATER='#4B5478', ROAD='#8E96BD', STREET='#39426A', LANE='#29325A', TEXT='#E6EBFF', DIM='#AEB6DA', HALO='#0C1539';
+  const lang=document.documentElement.lang, NAME=['coalesce',['get','name:'+lang],['get','name']], FONT=['Noto Sans Regular'];
+  const src={source:'m'}, line=(id,layer,filter,color,width,extra={})=>({id,type:'line',...src,'source-layer':layer,filter,layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':color,'line-width':['interpolate',['exponential',1.5],['zoom'],...width],...extra}});
+  const cls=(...a)=>['match',['get','class'],a,true,false], halo={'text-halo-color':HALO,'text-halo-width':1.4};
+  const style={version:8,glyphs:'https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf',
+   sources:{m:{type:'vector',url:'https://tiles.openfreemap.org/planet'}},
+   layers:[
+    {id:'bg',type:'background',paint:{'background-color':LAND}},
+    {id:'green',type:'fill',...src,'source-layer':'landcover',paint:{'fill-color':GREEN,'fill-antialias':false}},
+    {id:'park',type:'fill',...src,'source-layer':'park',paint:{'fill-color':GREEN}},
+    {id:'water',type:'fill',...src,'source-layer':'water',paint:{'fill-color':WATER}},
+    line('river','waterway',['has','class'],WATER,[12,1,16,5]),
+    {id:'house',type:'fill',...src,'source-layer':'building',minzoom:14,paint:{'fill-color':'#222B55'}},
+    line('lane','transportation',cls('service','track','path'),LANE,[13,.6,17,4]),
+    line('street','transportation',cls('minor'),STREET,[12,.8,17,9]),
+    line('street2','transportation',cls('tertiary'),'#4B5583',[12,1.2,17,11]),
+    line('rail','transportation',cls('rail'),STREET,[12,.8,17,2],{'line-dasharray':[4,3]}),
+    line('road','transportation',cls('secondary'),ROAD,[12,2,14,5,17,14]),
+    line('main','transportation',cls('primary','trunk','motorway'),ROAD,[12,2.4,14,6,17,16]),
+    {id:'water-name',type:'symbol',...src,'source-layer':'water_name',layout:{'text-field':NAME,'text-font':FONT,'text-size':13,'text-max-width':8},paint:{'text-color':DIM,...halo}},
+    {id:'river-name',type:'symbol',...src,'source-layer':'waterway',layout:{'symbol-placement':'line','text-field':NAME,'text-font':FONT,'text-size':12},paint:{'text-color':DIM,...halo}},
+    {id:'street-name',type:'symbol',...src,'source-layer':'transportation_name',layout:{'symbol-placement':'line','text-field':NAME,'text-font':FONT,'text-size':13,'symbol-spacing':320},paint:{'text-color':TEXT,...halo}},
+    {id:'poi',type:'symbol',...src,'source-layer':'poi',minzoom:13,filter:['all',['has','name'],['<=',['get','rank'],20],cls('grocery','shop','fuel','cafe','restaurant','fast_food','hospital','school','park','railway','attraction','lodging','college')],layout:{'icon-image':'dot','icon-allow-overlap':false,'text-field':NAME,'text-font':FONT,'text-size':12.5,'text-anchor':'left','text-offset':[.8,0],'text-justify':'left','text-max-width':9,'symbol-sort-key':['get','rank']},paint:{'text-color':DIM,...halo}},
+    {id:'place',type:'symbol',...src,'source-layer':'place',filter:cls('city','town','village','suburb'),layout:{'text-field':NAME,'text-font':FONT,'text-size':16},paint:{'text-color':TEXT,...halo}}
+   ]};
+  const draw = () => {
+    const phone = matchMedia('(max-width: 860px)').matches, school = [30.186701, 50.522994], pin = document.createElement('div');
+    const map = new maplibregl.Map({
+      container: box, style, center: school, zoom: phone ? 13 : 14, minZoom: 10, maxZoom: 18,
+      cooperativeGestures: true, dragRotate: false, pitchWithRotate: false, touchPitch: false, attributionControl: { compact: false },
+      locale: {
+        'Map.Title': box.getAttribute('aria-label'), 'Marker.Title': box.getAttribute('aria-label'),
+        'CooperativeGesturesHandler.MobileHelpText': { uk: 'Рухайте карту двома пальцями', ru: 'Двигайте карту двумя пальцами', en: 'Use two fingers to move the map' }[lang]
+      }
+    });
+    map.touchZoomRotate.disableRotation();
+    map.on('styleimagemissing', e => { // кружечок біля назв місць
+      if (e.id !== 'dot') return;
+      const x = Object.assign(document.createElement('canvas'), { width: 28, height: 28 }).getContext('2d');
+      [[14, HALO], [11, DIM], [4, HALO]].forEach(([radius, color]) => { x.fillStyle = color; x.beginPath(); x.arc(14, 14, radius, 0, 7); x.fill(); });
+      map.addImage('dot', x.getImageData(0, 0, 28, 28), { pixelRatio: 2 });
+    });
+    pin.className = 'map-pin';
+    new maplibregl.Marker({ element: pin, anchor: 'bottom' }).setLngLat(school).addTo(map);
+    // телефон: посередині вся мітка, а не її кінчик. Комп'ютер: мітка на третині вільного місця від жовтої картки і трохи вище середини, як на скриншоті власника
+    const card = box.previousElementSibling, center = () => {
+      const left = card.offsetLeft + card.offsetWidth;
+      map.setPadding(phone ? { top: pin.offsetHeight, right: 0, bottom: 0, left: 0 } : { top: 0, right: (box.offsetWidth - left) / 3, bottom: 32, left });
+    };
+    center();
+    map.on('resize', center); // ширина картки залежить від ширини вікна
+  };
+  new IntersectionObserver(([e], io) => {
+    if (!e.isIntersecting) return;
+    io.disconnect();
+    const cdn = 'https://cdn.jsdelivr.net/npm/maplibre-gl@5.24.0/dist/maplibre-gl';
+    const css = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: cdn + '.css', crossOrigin: 'anonymous', integrity: 'sha384-uTttxo/aOKbdE5RlD/SPzSDoDmNvGlUYPjONi2MN/b7c9HPSvW07OIuyP7uL6jxK' });
+    const js = Object.assign(document.createElement('script'), { src: cdn + '.js', crossOrigin: 'anonymous', integrity: 'sha384-5+cfbwT0iiub6VsQAdn6yz16nr6sDiQoHx6tm4O8OVYXHYOxcffFmCJBL0dgdvGp' });
+    Promise.all([css, js].map(el => new Promise((ok, no) => { el.onload = ok; el.onerror = no; }))).then(draw, () => {}); // не завантажилось — лишаються адреса і кнопка маршруту
+    document.head.append(css, js);
+  }, { rootMargin: '800px 0px' }).observe(box);
+})();
