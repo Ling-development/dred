@@ -724,15 +724,3 @@ document.querySelector('.tariffs')?.addEventListener('click', e => {
   }
   else if (e.target === dialog || e.target.closest('.x, a')) dialog.close();
 });
-
-// Телефон: кнопка запису внизу екрана. Ховається там, де своя кнопка вже на екрані: перший екран, ціни, контакти з картою
-(() => {
-  const bar = document.querySelector('.sign-bar');
-  if (!bar) return;
-  const seen = new Set();
-  const io = new IntersectionObserver(es => {
-    es.forEach(e => seen[e.isIntersecting ? 'add' : 'delete'](e.target));
-    bar.classList.toggle('on', !seen.size);
-  }, { rootMargin: '-80px 0px' }); // смужка в 80 px під шапкою і над кнопкою не рахується
-  document.querySelectorAll('.hero-grid, #prices, #contact, .foot').forEach(el => io.observe(el));
-})();
